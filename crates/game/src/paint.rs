@@ -40,8 +40,18 @@ pub fn tiles() -> Paper {
         }
     }
     // Two are cracked, and one is gone.
-    p.line(Vec2::new(35.0, 50.0), Vec2::new(46.0, 62.0), 1.0, [70, 64, 50]);
-    p.line(Vec2::new(98.0, 97.0), Vec2::new(110.0, 104.0), 1.0, [70, 64, 50]);
+    p.line(
+        Vec2::new(35.0, 50.0),
+        Vec2::new(46.0, 62.0),
+        1.0,
+        [70, 64, 50],
+    );
+    p.line(
+        Vec2::new(98.0, 97.0),
+        Vec2::new(110.0, 104.0),
+        1.0,
+        [70, 64, 50],
+    );
     p.disc(88.0, 24.0, 6.0, 6.0, [120, 108, 88], 0.6);
     p.grime(11, GREASE, 0.55);
     p
@@ -51,7 +61,12 @@ pub fn floor() -> Paper {
     let mut p = Paper::new(64, 64, [104, 52, 38]);
     for y in 0..64i32 {
         for x in 0..64i32 {
-            p.dab(x, y, [140, 80, 58], hash((x / 16) as u32, (y / 16) as u32, 3) * 0.6);
+            p.dab(
+                x,
+                y,
+                [140, 80, 58],
+                hash((x / 16) as u32, (y / 16) as u32, 3) * 0.6,
+            );
             if x % 16 == 0 || y % 16 == 0 {
                 p.dab(x, y, [34, 26, 22], 0.9);
             }
@@ -72,7 +87,12 @@ pub fn steel() -> Paper {
     for y in 0..64i32 {
         for x in 0..64i32 {
             let n = hash(y as u32, (x / 13) as u32, 31);
-            p.dab(x, y, if n > 0.5 { [200; 3] } else { [70; 3] }, (n - 0.5).abs() * 0.4);
+            p.dab(
+                x,
+                y,
+                if n > 0.5 { [200; 3] } else { [70; 3] },
+                (n - 0.5).abs() * 0.4,
+            );
         }
     }
     p.grime(32, GREASE, 0.6);
@@ -107,10 +127,36 @@ pub fn arm() -> Paper {
             p.line(a, b, 2.4, [186, 138, 116]);
         }
     };
-    vein(&mut p, &[(30.0, 128.0), (36.0, 104.0), (27.0, 86.0), (39.0, 66.0), (31.0, 44.0), (38.0, 20.0), (34.0, 0.0)]);
-    vein(&mut p, &[(27.0, 86.0), (15.0, 70.0), (19.0, 50.0), (9.0, 30.0)]);
-    vein(&mut p, &[(39.0, 66.0), (52.0, 54.0), (50.0, 34.0), (60.0, 12.0)]);
-    vein(&mut p, &[(84.0, 128.0), (92.0, 100.0), (83.0, 76.0), (94.0, 50.0), (88.0, 26.0)]);
+    vein(
+        &mut p,
+        &[
+            (30.0, 128.0),
+            (36.0, 104.0),
+            (27.0, 86.0),
+            (39.0, 66.0),
+            (31.0, 44.0),
+            (38.0, 20.0),
+            (34.0, 0.0),
+        ],
+    );
+    vein(
+        &mut p,
+        &[(27.0, 86.0), (15.0, 70.0), (19.0, 50.0), (9.0, 30.0)],
+    );
+    vein(
+        &mut p,
+        &[(39.0, 66.0), (52.0, 54.0), (50.0, 34.0), (60.0, 12.0)],
+    );
+    vein(
+        &mut p,
+        &[
+            (84.0, 128.0),
+            (92.0, 100.0),
+            (83.0, 76.0),
+            (94.0, 50.0),
+            (88.0, 26.0),
+        ],
+    );
     for i in 0..1500u32 {
         let at = Vec2::new(hash(i, 1, 62) * 256.0, hash(i, 2, 62) * 250.0);
         let lean = hash(i, 3, 62) * 5.0 - 2.5;
@@ -230,8 +276,21 @@ pub fn ticket(pens: &Pens, t: &TicketText, salt: u32) -> Paper {
     p.write(&pens.hand, t.table, 12.0, 32.0, 30.0, ink);
     let n = t.dish.chars().count() as f32;
     let size = (128.0 / n).min(38.0);
-    p.write(&pens.hand, t.dish, 9.0, 66.0 + (50.0 - size) * 0.5, size, ink);
-    tally(&mut p, t.plates, Vec2::new(w as f32 - 44.0, 122.0), 24.0, ink);
+    p.write(
+        &pens.hand,
+        t.dish,
+        9.0,
+        66.0 + (50.0 - size) * 0.5,
+        size,
+        ink,
+    );
+    tally(
+        &mut p,
+        t.plates,
+        Vec2::new(w as f32 - 44.0, 122.0),
+        24.0,
+        ink,
+    );
     if let Some(note) = t.note {
         p.write(&pens.hand, note, 12.0, 152.0, 34.0, [168, 30, 30]);
     }
@@ -257,7 +316,12 @@ fn tally(p: &mut Paper, count: u32, at: Vec2, size: f32, ink: Rgb) {
         ((0.02, 0.93), (0.98, 0.91)),
     ];
     for (from, to) in strokes.iter().take(count as usize) {
-        p.line(at + Vec2::from(*from) * size, at + Vec2::from(*to) * size, 2.6, ink);
+        p.line(
+            at + Vec2::from(*from) * size,
+            at + Vec2::from(*to) * size,
+            2.6,
+            ink,
+        );
     }
 }
 
@@ -274,7 +338,14 @@ pub fn menu(pens: &Pens, content: &Content) -> Paper {
     let digit = |yuan: u32| digits[[3, 4, 5, 7, 8].iter().position(|d| *d == yuan).unwrap_or(0)];
     for (i, d) in content.dishes.iter().enumerate() {
         let y = 56.0 + 34.0 * i as f32;
-        p.write(&pens.print, content.text(&d.name), 12.0, y, 22.0, [250, 240, 214]);
+        p.write(
+            &pens.print,
+            content.text(&d.name),
+            12.0,
+            y,
+            22.0,
+            [250, 240, 214],
+        );
         let price = format!("{}{}", digit(d.price / 10), content.text("sign_yuan"));
         p.write(&pens.print, &price, 122.0, y, 22.0, gold);
     }
@@ -286,7 +357,14 @@ pub fn menu(pens: &Pens, content: &Content) -> Paper {
 pub fn recipes(pens: &Pens, content: &Content) -> Paper {
     let mut p = paper(288, 176, [222, 212, 176], 141);
     let ink = [36, 30, 34];
-    p.write(&pens.print, content.text("sign_recipes"), 112.0, 4.0, 30.0, [150, 34, 30]);
+    p.write(
+        &pens.print,
+        content.text("sign_recipes"),
+        112.0,
+        4.0,
+        30.0,
+        [150, 34, 30],
+    );
     let size = 22.0;
     for (i, d) in content.dishes.iter().enumerate() {
         let y = 38.0 + 27.0 * i as f32;
@@ -303,7 +381,11 @@ pub fn recipes(pens: &Pens, content: &Content) -> Paper {
         });
         for label in parts.chain([seasoning]) {
             let text = content.text(label);
-            let color = if label == seasoning { [150, 34, 30] } else { [30, 50, 110] };
+            let color = if label == seasoning {
+                [150, 34, 30]
+            } else {
+                [30, 50, 110]
+            };
             p.write(&pens.print, text, x, y, 19.0, color);
             x += 19.0 * text.chars().count() as f32 + 6.0;
         }
@@ -380,7 +462,12 @@ pub fn banknote(pens: &Pens, text: &str, jiao: u32) -> Paper {
     p.disc(80.0, 30.0, 13.0, 7.0, dark, 1.0);
     p.rect(66, 22, 29, 7, [222, 214, 190]);
     p.line(Vec2::new(92.0, 27.0), Vec2::new(104.0, 20.0), 2.0, dark);
-    for (x, y, w, h) in [(2, 2, 108, 2), (2, 48, 108, 2), (2, 2, 2, 48), (108, 2, 2, 48)] {
+    for (x, y, w, h) in [
+        (2, 2, 108, 2),
+        (2, 48, 108, 2),
+        (2, 2, 2, 48),
+        (108, 2, 2, 48),
+    ] {
         p.rect(x, y, w, h, base);
     }
     p.write(&pens.print, text, 8.0, 12.0, 27.0, dark);
@@ -395,7 +482,12 @@ pub fn bricks() -> Paper {
         for x in 0..96i32 {
             let row = y / 8;
             let sx = x + if row % 2 == 0 { 0 } else { 8 };
-            p.dab(x, y, [150, 84, 62], hash((sx / 16) as u32, row as u32, 7) * 0.7);
+            p.dab(
+                x,
+                y,
+                [150, 84, 62],
+                hash((sx / 16) as u32, row as u32, 7) * 0.7,
+            );
             if y % 8 == 0 || sx % 16 == 0 {
                 p.dab(x, y, [126, 120, 108], 0.85);
             }
@@ -438,8 +530,18 @@ pub fn face(mood: Mood) -> Paper {
         let from = Vec2::new(cx + s * 4.5, 58.0);
         p.line(from, Vec2::new(cx + s * 9.0, 67.0), 1.0, line);
     }
-    p.line(Vec2::new(cx - 1.5, 45.0), Vec2::new(cx - 3.0, 57.0), 1.0, line);
-    p.line(Vec2::new(cx - 3.0, 58.0), Vec2::new(cx + 3.0, 58.0), 1.6, [150, 98, 78]);
+    p.line(
+        Vec2::new(cx - 1.5, 45.0),
+        Vec2::new(cx - 3.0, 57.0),
+        1.0,
+        line,
+    );
+    p.line(
+        Vec2::new(cx - 3.0, 58.0),
+        Vec2::new(cx + 3.0, 58.0),
+        1.6,
+        [150, 98, 78],
+    );
 
     let (open, brow_in, brow_out, look) = match mood {
         Mood::Tired => (2.0, 0.0, 0.5, 0.6),
@@ -452,8 +554,17 @@ pub fn face(mood: Mood) -> Paper {
         let (x, y) = (cx + s * 9.0, 44.0);
         p.disc(x, y, 4.6, open, [236, 230, 218], 1.0);
         p.disc(x, y + look * 0.6, 2.0, open.min(2.4), [34, 22, 20], 1.0);
-        p.line(Vec2::new(x - 4.8, y - open + 0.3), Vec2::new(x + 4.8, y - open + 0.3), 1.5, dark);
-        let one = if mood == Mood::Puzzled && s > 0.0 { -3.0 } else { 0.0 };
+        p.line(
+            Vec2::new(x - 4.8, y - open + 0.3),
+            Vec2::new(x + 4.8, y - open + 0.3),
+            1.5,
+            dark,
+        );
+        let one = if mood == Mood::Puzzled && s > 0.0 {
+            -3.0
+        } else {
+            0.0
+        };
         p.line(
             Vec2::new(cx + s * 4.5, 36.5 + brow_in + one),
             Vec2::new(cx + s * 14.5, 36.5 + brow_out + one),
@@ -464,16 +575,51 @@ pub fn face(mood: Mood) -> Paper {
     let lip = [152, 78, 70];
     let y = 70.0;
     match mood {
-        Mood::Tired => p.line(Vec2::new(cx - 6.0, y), Vec2::new(cx + 6.0, y + 0.4), 1.9, lip),
+        Mood::Tired => p.line(
+            Vec2::new(cx - 6.0, y),
+            Vec2::new(cx + 6.0, y + 0.4),
+            1.9,
+            lip,
+        ),
         Mood::Content => {
-            p.line(Vec2::new(cx - 6.5, y - 1.4), Vec2::new(cx, y + 0.6), 1.9, lip);
-            p.line(Vec2::new(cx, y + 0.6), Vec2::new(cx + 6.5, y - 1.4), 1.9, lip);
+            p.line(
+                Vec2::new(cx - 6.5, y - 1.4),
+                Vec2::new(cx, y + 0.6),
+                1.9,
+                lip,
+            );
+            p.line(
+                Vec2::new(cx, y + 0.6),
+                Vec2::new(cx + 6.5, y - 1.4),
+                1.9,
+                lip,
+            );
         }
-        Mood::Puzzled => p.line(Vec2::new(cx - 4.0, y + 1.0), Vec2::new(cx + 6.0, y - 1.0), 1.9, lip),
+        Mood::Puzzled => p.line(
+            Vec2::new(cx - 4.0, y + 1.0),
+            Vec2::new(cx + 6.0, y - 1.0),
+            1.9,
+            lip,
+        ),
         Mood::Disgusted => {
-            p.line(Vec2::new(cx - 7.0, y + 2.4), Vec2::new(cx, y - 1.4), 2.1, lip);
-            p.line(Vec2::new(cx, y - 1.4), Vec2::new(cx + 7.0, y + 2.0), 2.1, lip);
-            p.line(Vec2::new(cx - 3.0, 53.0), Vec2::new(cx + 3.0, 52.0), 1.0, line);
+            p.line(
+                Vec2::new(cx - 7.0, y + 2.4),
+                Vec2::new(cx, y - 1.4),
+                2.1,
+                lip,
+            );
+            p.line(
+                Vec2::new(cx, y - 1.4),
+                Vec2::new(cx + 7.0, y + 2.0),
+                2.1,
+                lip,
+            );
+            p.line(
+                Vec2::new(cx - 3.0, 53.0),
+                Vec2::new(cx + 3.0, 52.0),
+                1.0,
+                line,
+            );
         }
         Mood::Alarmed => {
             p.disc(cx, y + 1.0, 4.4, 4.8, lip, 1.0);

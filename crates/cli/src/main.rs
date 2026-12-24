@@ -1,6 +1,7 @@
 //! The kitchen without graphics: checks content, plays whole days, and writes documents.
 
 mod review;
+mod sound;
 
 use std::{collections::BTreeSet, path::Path, process::ExitCode, sync::Arc, time::Instant};
 use wok_content::Content;
@@ -13,10 +14,12 @@ usage: cli COMMAND
   validate                    check everything in content/
   day [--cook WHO] [--seed N] [--quiet]
                               play a day and say what happens
-                              WHO: good (default), poor, masher, absent
+                              WHO: good (default), poor, masher, absent, cold, reckless
   replay FILE                 play intents recorded by the game
   random [--count N]          many days with random input: looks for panics and stuck states
   pay [--count N]             what each kind of cook earns
+  sound [--cook WHO] [--seed N] [--craving LEVEL] [--from S] [--to S] FILE.wav
+                              write down what a day sounds like, and measure it
   review                      write docs/chinese-review.md
   characters                  print every character the game uses, for scripts/fonts.sh
   spoken                      print the id and text of everything said aloud";
@@ -44,6 +47,11 @@ fn number(args: &[String], name: &str, otherwise: u64) -> Result<u64, String> {
     })
 }
 
+fn cook(args: &[String]) -> Result<Skill, String> {
+    let name = option(args, "--cook").unwrap_or("good");
+    Skill::named(name).ok_or(format!("nobody called {name} works here"))
+}
+
 fn run(args: &[String]) -> Result<(), String> {
     let dir = Path::new("content");
     let content = if dir.is_dir() {
@@ -63,13 +71,7 @@ fn run(args: &[String]) -> Result<(), String> {
             Ok(())
         }
         Some("day") => {
-            let skill = match option(args, "--cook").unwrap_or("good") {
-                "good" => Skill::Good,
-                "poor" => Skill::Poor,
-                "masher" => Skill::Masher,
-                "absent" => Skill::Absent,
-                other => return Err(format!("nobody called {other} works here")),
-            };
+            let skill = cook(args)?;
             let seed = number(args, "--seed", 1)?;
             let mut bot = Bot::new(skill, seed);
             let quiet = args.iter().any(|a| a == "--quiet");
@@ -107,6 +109,7 @@ fn run(args: &[String]) -> Result<(), String> {
             }
             Ok(())
         }
+        Some("sound") => sound::write(&content, cook(args)?, args),
         Some("review") => {
             let path = "docs/chinese-review.md";
             std::fs::write(path, review::write(&content)).map_err(|e| format!("{path}: {e}"))?;

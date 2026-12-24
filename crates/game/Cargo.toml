@@ -8,6 +8,7 @@ publish.workspace = true
 wok-content.workspace = true
 wok-sim.workspace = true
 wok-perception.workspace = true
+wok-sound.workspace = true
 ron.workspace = true
 ab_glyph.workspace = true
 # Only the parts we use: no UI, no glTF, no text, no animation graphs.

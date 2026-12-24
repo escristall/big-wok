@@ -10,6 +10,7 @@ publish = false
 [workspace.dependencies]
 wok-content = { path = "crates/content" }
 wok-sim = { path = "crates/sim" }
+wok-sound = { path = "crates/sound" }
 wok-perception = { path = "crates/perception" }
 serde = { version = "1", features = ["derive"] }
 ron = "0.12"

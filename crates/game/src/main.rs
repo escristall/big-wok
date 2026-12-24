@@ -15,6 +15,7 @@ mod people;
 mod psx;
 mod room;
 mod shift;
+mod sound;
 mod stage;
 mod stove;
 mod tickets;
@@ -41,6 +42,7 @@ fn main() -> AppExit {
             psx::plugin,
             capture::plugin,
             input::plugin,
+            sound::plugin,
             shift::plugin,
             canvas::plugin,
             room::plugin,

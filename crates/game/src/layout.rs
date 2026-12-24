@@ -83,9 +83,12 @@ pub fn wok(w: &Wok, seconds: f32) -> Transform {
     let swirl = Vec2::from_angle(seconds * 9.0) * 0.035 * w.swirl;
     // The wrist rolls it toward the belly, and it goes to the plate by itself.
     let over = ((w.tilt - 0.15) / 0.5).clamp(0.0, 1.0) * ((w.lift - 0.2) / 0.3).clamp(0.0, 1.0);
-    let mut at = WOK
-        + Vec3::new(swirl.x, 0.3 * w.lift, -0.14 * w.reach + 0.05 * w.lift + swirl.y)
-        + Vec3::new(-0.36, 0.0, 0.0) * over;
+    let mut at =
+        WOK + Vec3::new(
+            swirl.x,
+            0.3 * w.lift,
+            -0.14 * w.reach + 0.05 * w.lift + swirl.y,
+        ) + Vec3::new(-0.36, 0.0, 0.0) * over;
     let mut nod = -0.1 * w.reach;
     if let Some(toss) = w.toss {
         // Forward and up at the wrist, then under the food again.

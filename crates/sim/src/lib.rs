@@ -12,7 +12,7 @@ mod tape;
 
 pub use food::{Food, Judgement, Part, Verdict};
 pub use intent::{Errand, Gaze, Intent, WokHand};
-pub use pay::Payslip;
+pub use pay::{Payslip, change, note_falls};
 pub use rng::Rng;
 pub use sim::*;
 pub use stove::{Burner, CLEAR_OF_STOVE, FLARING, IDLE, SMOKING, TOO_HARD, Toss, Wok};

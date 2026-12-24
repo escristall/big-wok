@@ -1,0 +1,15 @@
+[package]
+name = "wok-sound"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+wok-content.workspace = true
+wok-sim.workspace = true
+wok-perception.workspace = true
+# Reads the speech clips. Bevy already brings it along for the same purpose.
+lewton = "0.10"
+
+[lints]
+workspace = true

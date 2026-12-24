@@ -1,7 +1,7 @@
 //! The working day as the rest of the game sees it: the sim, what the cook makes of it, and
 //! everything that happened since the last frame.
 
-use crate::{capture::Tempo, input::Keys, options::Options};
+use crate::{capture::Tempo, input::Keys, options::Options, sound::Ears};
 use bevy::prelude::*;
 use std::sync::Arc;
 use wok_content::Content;
@@ -30,6 +30,8 @@ pub struct Shift {
     pub seconds: f32,
     /// Seconds that passed in this frame.
     pub delta: f32,
+    /// Seconds since the burner last caught.
+    pub caught: f32,
     pub tape: Tape,
     /// A craving that does not go away, for pictures.
     pub craving: Option<f32>,
@@ -57,6 +59,7 @@ impl Shift {
             day: 0,
             seconds: 0.0,
             delta: 0.0,
+            caught: 100.0,
             tape: Tape::new(seed),
             craving: None,
             ticks: 0,
@@ -79,7 +82,12 @@ impl Shift {
         self.tape.record(self.ticks, &intent);
         self.ticks += 1;
         self.intent = intent;
-        self.fresh.extend(self.sim.step(&intent));
+        let events = self.sim.step(&intent);
+        self.caught += TICK;
+        if events.iter().any(|e| matches!(e, Event::BurnerLit { .. })) {
+            self.caught = 0.0;
+        }
+        self.fresh.extend(events);
         self.mind.step(&self.sim);
     }
 
@@ -97,12 +105,20 @@ impl Shift {
 
 pub fn plugin(app: &mut App) {
     app.configure_sets(Update, (Order::Rules, Order::Show).chain())
-        .add_systems(Update, pass_time.in_set(Order::Rules).after(crate::input::read));
+        .add_systems(
+            Update,
+            pass_time.in_set(Order::Rules).after(crate::input::read),
+        );
     #[cfg(not(target_arch = "wasm32"))]
     app.add_systems(Update, (watch, keep_tape));
 }
 
-fn pass_time(mut shift: ResMut<Shift>, tempo: Res<Tempo>, mut keys: ResMut<Keys>) {
+fn pass_time(
+    mut shift: ResMut<Shift>,
+    tempo: Res<Tempo>,
+    mut keys: ResMut<Keys>,
+    mut ears: Option<ResMut<Ears>>,
+) {
     let shift = &mut *shift;
     shift.fresh.clear();
     shift.delta = tempo.delta;
@@ -110,7 +126,11 @@ fn pass_time(mut shift: ResMut<Shift>, tempo: Res<Tempo>, mut keys: ResMut<Keys>
     shift.owed += tempo.delta;
     while shift.owed >= TICK {
         shift.owed -= TICK;
+        let before = shift.fresh.len();
         shift.tick(Some(&mut keys));
+        if let Some(ears) = &mut ears {
+            ears.step(&shift.sim, &shift.mind, &shift.fresh[before..]);
+        }
         if shift.sim.phase == Phase::Over {
             shift.next_day();
         }
@@ -120,7 +140,11 @@ fn pass_time(mut shift: ResMut<Shift>, tempo: Res<Tempo>, mut keys: ResMut<Keys>
 
 /// Saved content applies at once, to the same second of the same day.
 #[cfg(not(target_arch = "wasm32"))]
-fn watch(mut shift: ResMut<Shift>, time: Res<Time<Real>>, mut state: Local<(f32, Option<std::time::SystemTime>)>) {
+fn watch(
+    mut shift: ResMut<Shift>,
+    time: Res<Time<Real>>,
+    mut state: Local<(f32, Option<std::time::SystemTime>)>,
+) {
     if !cfg!(debug_assertions) {
         return;
     }
@@ -130,7 +154,11 @@ fn watch(mut shift: ResMut<Shift>, time: Res<Time<Real>>, mut state: Local<(f32,
     }
     state.0 = 0.0;
     let dir = std::path::Path::new("content");
-    let changed = |name: &&str| std::fs::metadata(dir.join(name)).and_then(|m| m.modified()).ok();
+    let changed = |name: &&str| {
+        std::fs::metadata(dir.join(name))
+            .and_then(|m| m.modified())
+            .ok()
+    };
     let newest = wok_content::FILES.iter().filter_map(changed).max();
     let before = std::mem::replace(&mut state.1, newest);
     if before.is_none() || before == newest {

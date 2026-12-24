@@ -13,7 +13,7 @@ usage: game [options]
 
   --scenario NAME     first_day, the only one
   --seed N            which run of luck (default 1)
-  --cook WHO          keys (default), good, poor, masher or absent
+  --cook WHO          keys (default), good, poor, masher, absent, cold or reckless
   --replay FILE       perform a recorded day
   --record FILE       write down what is done, when the game is closed
   --at MOMENT         begin at a moment. Implies --cook good unless told otherwise:
@@ -81,7 +81,9 @@ impl Options {
                 return Err(USAGE.into());
             }
             let Some(value) = args.next() else {
-                return Err(format!("{name} needs a value, or is not an option\n\n{USAGE}"));
+                return Err(format!(
+                    "{name} needs a value, or is not an option\n\n{USAGE}"
+                ));
             };
             fn number<T: std::str::FromStr>(name: &str, value: &str) -> Result<T, String> {
                 value
@@ -123,7 +125,11 @@ impl Options {
     /// How long the kitchen runs before the first picture.
     pub fn run_up(&self) -> f32 {
         // The very beginning has nothing before it.
-        if self.at.is_none() { self.after } else { RUN_UP }
+        if self.at.is_none() {
+            self.after
+        } else {
+            RUN_UP
+        }
     }
 
     fn cook(&self) -> Result<Cook, String> {
@@ -137,15 +143,11 @@ impl Options {
             (None, Some(_)) => "good",
             (None, None) => "keys",
         };
-        let bot = |skill| Ok(Cook::Bot(Box::new(Bot::new(skill, self.seed))));
-        match name {
-            "keys" => Ok(Cook::Keys),
-            "good" => bot(Skill::Good),
-            "poor" => bot(Skill::Poor),
-            "masher" => bot(Skill::Masher),
-            "absent" => bot(Skill::Absent),
-            other => Err(format!("nobody called {other} works here")),
+        if name == "keys" {
+            return Ok(Cook::Keys);
         }
+        let skill = Skill::named(name).ok_or(format!("nobody called {name} works here"))?;
+        Ok(Cook::Bot(Box::new(Bot::new(skill, self.seed))))
     }
 
     /// The day, run forward to just before the moment asked for.
@@ -196,12 +198,14 @@ fn is_now(moment: &str, shift: &Shift, state: &mut f32) -> Result<bool, String> 
     let working = sim.phase == Phase::Work;
     Ok(match moment {
         "walk_in" => sim.time() >= 3.5,
-        "lighting" => sim.time() >= 9.2,
+        "lighting" => sim.time() >= wok_sim::CATCHES + 0.12,
         "work" => working && sim.time() > 1.5,
-        "ticket" => working && sim.hand.to == Place::Face && sim.hand.travel >= 1.0 && {
-            *state += wok_sim::TICK;
-            *state > 0.5
-        },
+        "ticket" => {
+            working && sim.hand.to == Place::Face && sim.hand.travel >= 1.0 && {
+                *state += wok_sim::TICK;
+                *state > 0.5
+            }
+        }
         "taken" => happened(|e| matches!(e, Event::TookTicket { .. })),
         "scoop" => matches!(sim.hand.holding, Holding::Ingredient { .. }),
         // Food at the top of its flight.
@@ -210,16 +214,27 @@ fn is_now(moment: &str, shift: &Shift, state: &mut f32) -> Result<bool, String> 
             .toss
             .is_some_and(|t| t.time > t.length * 0.45 && sim.wok.food.amount() > 1.4),
         "pour" => sim.wok.tilt > 0.8 && sim.plate.as_ref().is_some_and(|p| p.amount() > 0.6),
-        "plated" => working && sim.wok.food.amount() == 0.0
-            && sim.plate.as_ref().is_some_and(|p| p.amount() > 1.0),
+        "plated" => {
+            working
+                && sim.wok.food.amount() == 0.0
+                && sim.plate.as_ref().is_some_and(|p| p.amount() > 1.0)
+        }
         "passed" => happened(|e| matches!(e, Event::Passed { .. })),
-        "cigarette" => sim.wok.food.amount() > 1.0
-            && sim.lips.as_ref().is_some_and(|c| c.lit && c.ash > 0.05 && c.length > 0.4)
-            && sim.hand.is_idle(),
+        "cigarette" => {
+            sim.wok.food.amount() > 1.0
+                && sim
+                    .lips
+                    .as_ref()
+                    .is_some_and(|c| c.lit && c.ash > 0.05 && c.length > 0.4)
+                && sim.hand.is_idle()
+        }
         "light_up" => happened(|e| matches!(e, Event::CigaretteLit)),
         "rush" => working && sim.time() > 215.0 && sim.wok.food.amount() > 1.0,
         "flare" => sim.wok.flare.is_some_and(|t| t > 0.8),
-        "lighter" => sim.worker.lighter.is_some_and(|t| t > wok_sim::LIGHTER_CATCHES - 0.4),
+        "lighter" => sim
+            .worker
+            .lighter
+            .is_some_and(|t| t > wok_sim::LIGHTER_CATCHES - 0.4),
         "spiked" => happened(|e| matches!(e, Event::SpikedTicket { .. })),
         "closing" => sim.phase == Phase::Closing && sim.time() > 3.0,
         "till" => sim.phase == Phase::Closing && sim.time() > 8.5,
@@ -240,7 +255,11 @@ fn arguments() -> Vec<String> {
 fn arguments() -> Vec<String> {
     let search = web_sys::window().and_then(|w| w.location().search().ok());
     let mut args = Vec::new();
-    for pair in search.unwrap_or_default().trim_start_matches('?').split('&') {
+    for pair in search
+        .unwrap_or_default()
+        .trim_start_matches('?')
+        .split('&')
+    {
         // Only what makes sense in a browser. Anything else a host adds is ignored.
         match pair.split_once('=') {
             Some((k @ ("seed" | "cook" | "at" | "after" | "craving" | "break"), v)) => {

@@ -15,6 +15,10 @@ pub enum Skill {
     Masher,
     /// Stands there.
     Absent,
+    /// Turns the gas off and lets the cigarette burn down.
+    Cold,
+    /// Leans on the gas and does nothing else.
+    Reckless,
 }
 
 pub struct Bot {
@@ -35,6 +39,23 @@ pub struct Bot {
     drag: bool,
     /// Of the masher.
     mashing: Intent,
+}
+
+impl Skill {
+    pub const ALL: [Self; 6] = [
+        Self::Good,
+        Self::Poor,
+        Self::Masher,
+        Self::Absent,
+        Self::Cold,
+        Self::Reckless,
+    ];
+
+    pub fn named(name: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|s| format!("{s:?}").to_lowercase() == name)
+    }
 }
 
 impl Bot {
@@ -65,6 +86,14 @@ impl Bot {
             Skill::Good | Skill::Poor => self.cook(sim),
             Skill::Masher => self.mash(),
             Skill::Absent => Intent::default(),
+            Skill::Cold => Intent {
+                knee: -1.0,
+                ..Intent::default()
+            },
+            Skill::Reckless => Intent {
+                knee: 1.0,
+                ..Intent::default()
+            },
         }
     }
 

@@ -78,7 +78,14 @@ impl Clay {
 
     /// A flat sheet from `corner` along `u` and `v`, in `cells` pieces, so that light can pool
     /// on it and its texture does not slide too far. `uv` is the texture at the far corner.
-    pub fn sheet(&mut self, corner: Vec3, u: Vec3, v: Vec3, cells: (u32, u32), uv: Rect) -> &mut Self {
+    pub fn sheet(
+        &mut self,
+        corner: Vec3,
+        u: Vec3,
+        v: Vec3,
+        cells: (u32, u32),
+        uv: Rect,
+    ) -> &mut Self {
         let normal = u.cross(v).normalize_or_zero();
         let first = self.at.len() as u32;
         let (nu, nv) = (cells.0.max(1), cells.1.max(1));
@@ -138,7 +145,10 @@ impl Clay {
                 let a = i as f32 / sides as f32 * TAU;
                 let (s, c) = a.sin_cos();
                 let normal = Vec3::new(c * slope.x, slope.y, s * slope.x);
-                let uv = Vec2::new(i as f32 / sides as f32 * 2.0, k as f32 / profile.len() as f32);
+                let uv = Vec2::new(
+                    i as f32 / sides as f32 * 2.0,
+                    k as f32 / profile.len() as f32,
+                );
                 self.vertex(Vec3::new(c * r, y, s * r), normal, uv);
             }
         }
@@ -209,12 +219,15 @@ impl Clay {
     }
 
     pub fn mesh(self) -> Mesh {
-        Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
-            .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, self.at)
-            .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, self.normal)
-            .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, self.uv)
-            .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, self.color)
-            .with_inserted_indices(Indices::U32(self.index))
+        Mesh::new(
+            PrimitiveTopology::TriangleList,
+            RenderAssetUsages::default(),
+        )
+        .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, self.at)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, self.normal)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, self.uv)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, self.color)
+        .with_inserted_indices(Indices::U32(self.index))
     }
 
     pub fn is_empty(&self) -> bool {

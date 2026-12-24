@@ -125,7 +125,11 @@ fn hang(
 ) {
     for (layer, mesh) in &layers {
         let clay = std::mem::take(canvas.of(layer.0));
-        let new = if clay.is_empty() { nothing() } else { clay.mesh() };
+        let new = if clay.is_empty() {
+            nothing()
+        } else {
+            clay.mesh()
+        };
         if let Some(mut mesh) = meshes.get_mut(&mesh.0) {
             *mesh = new;
         }

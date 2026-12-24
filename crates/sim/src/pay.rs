@@ -1,6 +1,6 @@
 //! What the day was worth. The player is never shown any of this.
 
-use crate::{Sim, TicketPlace, Verdict};
+use crate::{COUNTING, PER_NOTE, Sim, TicketPlace, Verdict};
 use wok_content::Note;
 
 /// In jiao.
@@ -12,7 +12,29 @@ pub struct Payslip {
     pub total: u32,
 }
 
+/// The fewest notes that make up an amount, in jiao, largest first.
+pub fn change(mut jiao: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for value in [100, 50, 20, 10, 5, 2, 1] {
+        while jiao >= value {
+            jiao -= value;
+            out.push(value);
+        }
+    }
+    out
+}
+
+/// Second of the closing at which a note touches the counter.
+pub fn note_falls(n: usize) -> f32 {
+    COUNTING + PER_NOTE * (n as f32 + 0.5)
+}
+
 impl Payslip {
+    /// Whether she thinks the cook has earned a kind word.
+    pub fn is_good(&self) -> bool {
+        self.total >= 200
+    }
+
     pub(crate) fn work_out(sim: &Sim) -> Self {
         let rules = &sim.content().day.pay;
         let mut slip = Self::default();

@@ -25,7 +25,11 @@ struct Debris {
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Bit {
-    Food { which: usize, done: f32, scorch: f32 },
+    Food {
+        which: usize,
+        done: f32,
+        scorch: f32,
+    },
     Butt,
     Paper,
     Shard,
@@ -80,7 +84,8 @@ impl Mess {
     fn sparks(&mut self, at: Vec3, count: u32, force: f32) {
         for _ in 0..count {
             let a = self.luck() * TAU;
-            let speed = Vec3::new(a.cos(), 1.4 + self.luck(), a.sin()) * force * (0.4 + self.luck());
+            let speed =
+                Vec3::new(a.cos(), 1.4 + self.luck(), a.sin()) * force * (0.4 + self.luck());
             let life = 0.3 + 0.4 * self.luck();
             self.puffs.push(Puff {
                 at,
@@ -113,7 +118,8 @@ impl Mess {
     fn scatter(&mut self, at: Vec3, count: u32, force: f32, bit: impl Fn(f32) -> Bit) {
         for _ in 0..count {
             let a = self.luck() * TAU;
-            let speed = Vec3::new(a.cos(), 1.2 + self.luck(), a.sin()) * force * (0.5 + self.luck());
+            let speed =
+                Vec3::new(a.cos(), 1.2 + self.luck(), a.sin()) * force * (0.5 + self.luck());
             let which = bit(self.luck());
             self.throw(at, speed, which);
         }
@@ -145,10 +151,17 @@ fn piece(clay: &mut Clay, shape: Shape, at: Transform, color: [f32; 3], salt: u3
     clay.at(at.compute_affine()).paint(scale(color, vary));
     match shape {
         Shape::Wedge => {
-            clay.lathe(&[(0.0, -0.01), (0.021, -0.006), (0.017, 0.008), (0.0, 0.011)], 4);
+            clay.lathe(
+                &[(0.0, -0.01), (0.021, -0.006), (0.017, 0.008), (0.0, 0.011)],
+                4,
+            );
         }
         Shape::Curd => {
-            clay.ball(Vec3::ZERO, Vec3::new(0.026, 0.012, 0.019) * (0.7 + 0.5 * vary), 5);
+            clay.ball(
+                Vec3::ZERO,
+                Vec3::new(0.026, 0.012, 0.019) * (0.7 + 0.5 * vary),
+                5,
+            );
         }
         Shape::Grain => {
             for i in 0..4 {
@@ -158,7 +171,10 @@ fn piece(clay: &mut Clay, shape: Shape, at: Transform, color: [f32; 3], salt: u3
             }
         }
         Shape::Ring => {
-            clay.lathe(&[(0.006, 0.0), (0.012, 0.0), (0.012, 0.007), (0.006, 0.007)], 5);
+            clay.lathe(
+                &[(0.006, 0.0), (0.012, 0.0), (0.012, 0.007), (0.006, 0.007)],
+                5,
+            );
         }
         Shape::Strip => {
             let bend = 0.009;
@@ -174,8 +190,20 @@ fn piece(clay: &mut Clay, shape: Shape, at: Transform, color: [f32; 3], salt: u3
         }
         Shape::Leaf => {
             let uv = Rect::new(0.0, 0.0, 0.5, 0.5);
-            clay.sheet(Vec3::new(-0.026, 0.0, -0.017), Vec3::X * 0.027, Vec3::new(0.0, 0.007, 0.034), (1, 1), uv);
-            clay.sheet(Vec3::new(0.001, 0.0, -0.017), Vec3::new(0.026, 0.012, 0.0), Vec3::new(0.0, 0.005, 0.034), (1, 1), uv);
+            clay.sheet(
+                Vec3::new(-0.026, 0.0, -0.017),
+                Vec3::X * 0.027,
+                Vec3::new(0.0, 0.007, 0.034),
+                (1, 1),
+                uv,
+            );
+            clay.sheet(
+                Vec3::new(0.001, 0.0, -0.017),
+                Vec3::new(0.026, 0.012, 0.0),
+                Vec3::new(0.0, 0.005, 0.034),
+                (1, 1),
+                uv,
+            );
         }
     }
 }
@@ -184,30 +212,58 @@ fn piece(clay: &mut Clay, shape: Shape, at: Transform, color: [f32; 3], salt: u3
 pub fn heap(clay: &mut Clay, what: &Ingredient, at: Vec3, radius: f32, count: u32, salt: u32) {
     for i in 0..count {
         let (a, r) = (hash(i, salt, 81) * TAU, hash(i, salt, 82).sqrt());
-        let place = Vec3::new(a.cos() * r * radius, (1.0 - r * r) * 0.014, a.sin() * r * radius);
+        let place = Vec3::new(
+            a.cos() * r * radius,
+            (1.0 - r * r) * 0.014,
+            a.sin() * r * radius,
+        );
         let turn = Quat::from_euler(EulerRot::YXZ, hash(i, salt, 83) * TAU, 0.4 * r, 0.3);
         let color = cooked(what, 0.0, 0.0);
-        piece(clay, what.shape, Transform::from_translation(at + place).with_rotation(turn), color, i);
+        piece(
+            clay,
+            what.shape,
+            Transform::from_translation(at + place).with_rotation(turn),
+            color,
+            i,
+        );
     }
 }
 
 fn bit(clay: &mut Clay, content: &Content, which: Bit, at: Transform, salt: u32) {
     match which {
-        Bit::Food { which, done, scorch } => {
+        Bit::Food {
+            which,
+            done,
+            scorch,
+        } => {
             let what = &content.ingredients[which];
             piece(clay, what.shape, at, cooked(what, done, scorch), salt);
         }
         Bit::Butt => {
             clay.at(at.compute_affine()).paint(rgb(216, 150, 80));
             clay.lathe(&[(0.0, -0.016), (0.0045, -0.016), (0.0045, 0.004)], 5);
-            clay.paint(rgb(226, 222, 210)).lathe(&[(0.0045, 0.004), (0.0045, 0.015)], 5);
-            clay.paint(rgb(40, 36, 34)).lathe(&[(0.0046, 0.015), (0.003, 0.02), (0.0, 0.02)], 5);
+            clay.paint(rgb(226, 222, 210))
+                .lathe(&[(0.0045, 0.004), (0.0045, 0.015)], 5);
+            clay.paint(rgb(40, 36, 34))
+                .lathe(&[(0.0046, 0.015), (0.003, 0.02), (0.0, 0.02)], 5);
         }
         Bit::Paper => {
             clay.at(at.compute_affine()).paint(rgb(236, 226, 196));
             let uv = Rect::new(0.0, 0.0, 1.0, 1.0);
-            clay.sheet(Vec3::new(-0.045, 0.0, -0.06), Vec3::X * 0.045, Vec3::Z * 0.12, (1, 1), uv);
-            clay.sheet(Vec3::new(0.0, 0.0, -0.06), Vec3::new(0.045, 0.014, 0.0), Vec3::Z * 0.12, (1, 1), uv);
+            clay.sheet(
+                Vec3::new(-0.045, 0.0, -0.06),
+                Vec3::X * 0.045,
+                Vec3::Z * 0.12,
+                (1, 1),
+                uv,
+            );
+            clay.sheet(
+                Vec3::new(0.0, 0.0, -0.06),
+                Vec3::new(0.045, 0.014, 0.0),
+                Vec3::Z * 0.12,
+                (1, 1),
+                uv,
+            );
         }
         Bit::Shard => {
             clay.at(at.compute_affine()).paint(rgb(222, 222, 212));
@@ -230,11 +286,19 @@ fn react(mut mess: ResMut<Mess>, shift: Res<Shift>) {
         };
     }
     let sim = &shift.sim;
-    let wok = layout::wok(&sim.wok, shift.seconds);
+    let wok = crate::stage::wok(&shift);
     let above = wok.translation + Vec3::Y * 0.08;
     let mouth = layout::EYE + Vec3::new(0.0, -0.12, -0.14);
     // A sample of what is in the wok, for spills.
-    let parts: Vec<_> = sim.wok.food.parts.iter().enumerate().filter(|(_, p)| p.amount > 0.0).map(|(i, p)| (i, *p)).collect();
+    let parts: Vec<_> = sim
+        .wok
+        .food
+        .parts
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| p.amount > 0.0)
+        .map(|(i, p)| (i, *p))
+        .collect();
     let sample = |luck: f32| {
         let (which, p) = parts
             .get((luck * parts.len() as f32) as usize)
@@ -261,12 +325,18 @@ fn react(mut mess: ResMut<Mess>, shift: Res<Shift>) {
             Event::PlateBroke => mess.scatter(PLATE + Vec3::Y * 0.1, 14, 0.9, |_| Bit::Shard),
             Event::Dropped { what, place } if *place != Landing::Wok => {
                 let from = match place {
-                    Landing::Counter => layout::hand(sim.hand.at(), &Transform::from_translation(layout::EYE)),
+                    Landing::Counter => {
+                        layout::hand(sim.hand.at(), &Transform::from_translation(layout::EYE))
+                    }
                     _ => mouth,
                 };
                 match what {
                     Litter::Food => {
-                        mess.scatter(from, 7, 0.4, |_| Bit::Food { which: 6, done: 0.0, scorch: 0.0 });
+                        mess.scatter(from, 7, 0.4, |_| Bit::Food {
+                            which: 6,
+                            done: 0.0,
+                            scorch: 0.0,
+                        });
                     }
                     Litter::Cigarette => mess.throw(from, Vec3::new(0.0, 0.4, 0.2), Bit::Butt),
                     Litter::Ticket if *place == Landing::Floor => {
@@ -276,7 +346,11 @@ fn react(mut mess: ResMut<Mess>, shift: Res<Shift>) {
                 }
             }
             Event::AshFell { amount, place } => {
-                let from = if *place == Landing::Wok { mouth } else { mouth + Vec3::new(-0.15, 0.0, 0.1) };
+                let from = if *place == Landing::Wok {
+                    mouth
+                } else {
+                    mouth + Vec3::new(-0.15, 0.0, 0.1)
+                };
                 let count = (amount * 40.0).ceil().min(6.0) as u32;
                 mess.scatter(from, count, 0.12, |_| Bit::Ash);
             }
@@ -297,7 +371,7 @@ fn react(mut mess: ResMut<Mess>, shift: Res<Shift>) {
 }
 
 fn iron(mut canvas: ResMut<Canvas>, shift: Res<Shift>) {
-    let place = layout::wok(&shift.sim.wok, shift.seconds);
+    let place = crate::stage::wok(&shift);
     let clay = canvas.of(Stuff::Iron);
     clay.at(place.compute_affine());
     let hot = ((shift.sim.wok.heat - 1.0) / 0.8).clamp(0.0, 1.0);
@@ -321,7 +395,11 @@ fn iron(mut canvas: ResMut<Canvas>, shift: Res<Shift>) {
     clay.limb(
         &[
             (rim + Vec3::Y * (WOK_DEPTH - 0.02), 0.03, 0.007),
-            (rim.lerp(grip, 0.5) + Vec3::Y * WOK_DEPTH * 0.5, 0.016, 0.012),
+            (
+                rim.lerp(grip, 0.5) + Vec3::Y * WOK_DEPTH * 0.5,
+                0.016,
+                0.012,
+            ),
             (grip, 0.016, 0.016),
             (end, 0.018, 0.018),
             (end + Vec3::Y * 0.001, 0.002, 0.002),
@@ -338,9 +416,9 @@ fn fire(mut canvas: ResMut<Canvas>, mut mess: ResMut<Mess>, shift: Res<Shift>) {
         let hot = ((sim.wok.heat - 0.5) * 2.0).clamp(0.0, 1.0);
         hot * s.power.min(1.2) * (s.time / s.length * PI).sin()
     });
-    let flame = sim.burner.flame() * (1.0 + 0.7 * leap);
+    let flame = sim.burner.flame() * (1.0 + 0.7 * leap) + crate::stage::surge(&shift);
     if flame > 0.02 {
-        let covered = 1.0 - sim.wok.lift * 0.8;
+        let covered = 1.0 - crate::stage::lift(&shift) * 0.8;
         for i in 0..26u32 {
             let own = hash(i, 4, 92);
             let a = i as f32 / 26.0 * TAU + 0.25 * (t * 3.0 + i as f32).sin();
@@ -350,16 +428,24 @@ fn fire(mut canvas: ResMut<Canvas>, mut mess: ResMut<Mess>, shift: Res<Shift>) {
             let height = (0.045 + 0.17 * flame * flame) * lick * (0.7 + 0.6 * own);
             let at = BURNER + Vec3::new(a.cos() * out, height * 0.42 - 0.025, a.sin() * out);
             let wide = 0.05 + 0.05 * flame;
-            canvas.sprite(Stuff::Fire, at, Vec2::new(wide, height), 0.15 * a.cos(), [0.45 + 0.5 * flame; 3]);
+            canvas.sprite(
+                Stuff::Fire,
+                at,
+                Vec2::new(wide, height),
+                0.15 * a.cos(),
+                [0.45 + 0.5 * flame; 3],
+            );
         }
     }
-    let wok = layout::wok(&sim.wok, t);
+    let wok = crate::stage::wok(&shift);
     if let Some(age) = sim.wok.flare {
         let force = (age * 3.0).min(1.0) * ((4.2 - age) * 1.5).clamp(0.0, 1.0);
         for i in 0..16u32 {
             let a = i as f32 * 2.4;
             let r = 0.03 + 0.15 * hash(i, 1, 91);
-            let height = (0.45 + 0.4 * hash(i, 2, 91)) * force * (0.8 + 0.25 * (t * 11.0 + i as f32 * 1.9).sin());
+            let height = (0.45 + 0.4 * hash(i, 2, 91))
+                * force
+                * (0.8 + 0.25 * (t * 11.0 + i as f32 * 1.9).sin());
             let at = wok.translation + Vec3::new(a.cos() * r, height * 0.45 + 0.03, a.sin() * r);
             canvas.sprite(Stuff::Fire, at, Vec2::new(0.17, height), 0.0, [1.5; 3]);
         }
@@ -396,7 +482,11 @@ fn serve(
     mut place: impl FnMut(u32, u32) -> Transform,
 ) {
     let mut n = 0;
-    let total: u32 = food.parts.iter().map(|p| (p.amount * per_handful).round() as u32).sum();
+    let total: u32 = food
+        .parts
+        .iter()
+        .map(|p| (p.amount * per_handful).round() as u32)
+        .sum();
     let mut lay = |clay: &mut Clay, which: Bit| {
         bit(clay, content, which, place(n, total), n);
         n += 1;
@@ -427,7 +517,7 @@ fn serve(
 fn food(mut canvas: ResMut<Canvas>, mess: Res<Mess>, shift: Res<Shift>) {
     let sim = &shift.sim;
     let content = sim.content().clone();
-    let wok = layout::wok(&sim.wok, shift.seconds);
+    let wok = crate::stage::wok(&shift);
     let shuffle = mess.shuffle;
     let lie = match shift.mind.breaking() {
         Some((Break::WokOfButts, hold)) => hold,
@@ -442,10 +532,19 @@ fn food(mut canvas: ResMut<Canvas>, mess: Res<Mess>, shift: Res<Shift>) {
         let a = hash(n, salt, 71) * TAU + swirl;
         let r = hash(n, salt, 72).sqrt() * spread;
         let layer = hash(n, salt, 73) * 0.012 * (1.0 + amount) * (1.0 - r * 0.6);
-        Vec3::new(a.cos() * r * WOK_RADIUS, WOK_DEPTH * r * r + 0.008 + layer, a.sin() * r * WOK_RADIUS)
+        Vec3::new(
+            a.cos() * r * WOK_RADIUS,
+            WOK_DEPTH * r * r + 0.008 + layer,
+            a.sin() * r * WOK_RADIUS,
+        )
     };
     let turn = |n: u32, salt: u32| {
-        Quat::from_euler(EulerRot::YXZ, hash(n, salt, 74) * TAU, hash(n, salt, 75) - 0.5, hash(n, salt, 76) - 0.5)
+        Quat::from_euler(
+            EulerRot::YXZ,
+            hash(n, salt, 74) * TAU,
+            hash(n, salt, 75) - 0.5,
+            hash(n, salt, 76) - 0.5,
+        )
     };
     // Craving may insist that this is not food at all.
     let lying = Food {
@@ -476,16 +575,28 @@ fn food(mut canvas: ResMut<Canvas>, mess: Res<Mess>, shift: Res<Shift>) {
     if lie > 0.0 {
         let count = (lie * 54.0) as u32;
         for n in 0..count {
-            let at = Transform::from_translation(wok.transform_point(bowl(n, 5) * Vec3::new(1.2, 1.3, 1.2)))
-                .with_rotation(turn(n, 5) * Quat::from_rotation_x(1.4));
-            bit(clay, &content, Bit::Butt, at.with_scale(Vec3::splat(1.5)), n);
+            let at = Transform::from_translation(
+                wok.transform_point(bowl(n, 5) * Vec3::new(1.2, 1.3, 1.2)),
+            )
+            .with_rotation(turn(n, 5) * Quat::from_rotation_x(1.4));
+            bit(
+                clay,
+                &content,
+                Bit::Butt,
+                at.with_scale(Vec3::splat(1.5)),
+                n,
+            );
         }
     }
     // A film of oil or sauce at the bottom.
     if (sim.wok.food.oil > 0.1 || sim.wok.food.soy > 0.1) && lie < 0.5 {
         let dark = sim.wok.food.soy > 0.1;
         clay.at(wok.compute_affine());
-        clay.paint(if dark { rgb(46, 24, 14) } else { rgb(96, 74, 34) });
+        clay.paint(if dark {
+            rgb(46, 24, 14)
+        } else {
+            rgb(96, 74, 34)
+        });
         clay.lathe(&[(0.075, WOK_DEPTH * 0.12 + 0.002), (0.0, 0.004)], 10);
     }
 
@@ -504,8 +615,19 @@ fn food(mut canvas: ResMut<Canvas>, mess: Res<Mess>, shift: Res<Shift>) {
 pub fn plate(clay: &mut Clay, content: &Content, food: Option<&Food>, at: Vec3) {
     clay.at(Transform::from_translation(at).compute_affine());
     clay.paint(rgb(224, 224, 214));
-    clay.lathe(&[(0.0, 0.004), (0.06, 0.005), (0.1, 0.02), (0.112, 0.022), (0.11, 0.016), (0.06, -0.002)], 14);
-    clay.paint(rgb(60, 90, 150)).lathe(&[(0.1, 0.0212), (0.106, 0.0226)], 14);
+    clay.lathe(
+        &[
+            (0.0, 0.004),
+            (0.06, 0.005),
+            (0.1, 0.02),
+            (0.112, 0.022),
+            (0.11, 0.016),
+            (0.06, -0.002),
+        ],
+        14,
+    );
+    clay.paint(rgb(60, 90, 150))
+        .lathe(&[(0.1, 0.0212), (0.106, 0.0226)], 14);
     let Some(food) = food else { return };
     let amount = food.amount();
     serve(clay, content, food, 17.0, |n, _| {
@@ -557,13 +679,25 @@ fn drift(mut canvas: ResMut<Canvas>, mut mess: ResMut<Mess>, shift: Res<Shift>) 
     for (n, p) in mess.puffs.iter().enumerate() {
         let left = 1.0 - p.age / p.life;
         if p.spark {
-            canvas.sprite(Stuff::Glow, p.at, Vec2::splat(p.size), 0.0, scale(p.color, left));
+            canvas.sprite(
+                Stuff::Glow,
+                p.at,
+                Vec2::splat(p.size),
+                0.0,
+                scale(p.color, left),
+            );
         } else {
             // It thins by breaking up, since every puff shares one material.
             let size = p.size + p.grow * p.age / p.life;
             let turn = n as f32 + p.age * 0.7;
             let thin = (left * 2.0).min(1.0);
-            canvas.sprite(Stuff::Smoke, p.at, Vec2::splat(size * (0.35 + 0.65 * thin)), turn, p.color);
+            canvas.sprite(
+                Stuff::Smoke,
+                p.at,
+                Vec2::splat(size * (0.35 + 0.65 * thin)),
+                turn,
+                p.color,
+            );
         }
     }
 }
@@ -571,7 +705,11 @@ fn drift(mut canvas: ResMut<Canvas>, mut mess: ResMut<Mess>, shift: Res<Shift>) 
 /// The height of whatever is under a point.
 fn rest_height(at: Vec3) -> f32 {
     let counter = at.z < -0.04 && at.z > layout::WALL_Z && at.x.abs() < layout::SIDE_X;
-    let stove_front = if at.x > -0.14 && at.x < 0.44 { -0.2 } else { -0.04 };
+    let stove_front = if at.x > -0.14 && at.x < 0.44 {
+        -0.2
+    } else {
+        -0.04
+    };
     if counter && at.z < stove_front && at.y > TOP - 0.05 {
         TOP + 0.006
     } else {

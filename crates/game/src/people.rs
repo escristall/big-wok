@@ -13,7 +13,9 @@ use crate::{
 use bevy::prelude::*;
 use std::f32::consts::{FRAC_PI_2, PI};
 use wok_perception::Break;
-use wok_sim::{LIGHTER_CATCHES, LIGHTER_ERRAND, Mood, Phase};
+use wok_sim::{
+    COUNTING, LIGHTER_CATCHES, LIGHTER_ERRAND, Mood, PER_NOTE, Phase, change, note_falls,
+};
 
 const MOODS: [Mood; 5] = [
     Mood::Tired,
@@ -40,10 +42,6 @@ struct Cash {
     place: Vec3,
     turn: f32,
 }
-
-/// When the counting starts, and the time for each note.
-pub const COUNTING: f32 = 11.3;
-pub const PER_NOTE: f32 = 0.5;
 
 pub fn plugin(app: &mut App) {
     app.add_systems(Startup, setup)
@@ -73,7 +71,11 @@ fn setup(
         .map(|i| {
             // From the crown down, because that is how the face is painted.
             let y = 0.125 - 0.247 * i as f32 / 9.0;
-            (Vec3::new(0.0, y, 0.0), head(y) * 1.12 + 0.001, head(y) + 0.001)
+            (
+                Vec3::new(0.0, y, 0.0),
+                head(y) * 1.12 + 0.001,
+                head(y) + 0.001,
+            )
         })
         .collect();
     c.limb(&rings, 14);
@@ -140,7 +142,11 @@ fn stance(shift: &Shift, there: f32) -> Option<Stance> {
         } else if (COUNTING..end).contains(&t) {
             let s = ((t - COUNTING) / PER_NOTE).fract();
             let lay = (s * PI).sin();
-            right = Vec3::new(1.5 - 0.17 * lay, 1.09 + 0.04 * (s * 2.0 * PI).sin(), 1.4 - 0.1 * lay);
+            right = Vec3::new(
+                1.5 - 0.17 * lay,
+                1.09 + 0.04 * (s * 2.0 * PI).sin(),
+                1.4 - 0.1 * lay,
+            );
             left = Vec3::new(1.52, 1.1, 1.45);
         }
         let poor = sim.payslip.as_ref().is_some_and(|p| p.total < 60);
@@ -170,8 +176,16 @@ fn stance(shift: &Shift, there: f32) -> Option<Stance> {
         ];
         let (feet, going) = along(&path, t);
         let there = ((t - 5.4) / 1.0).clamp(0.0, 1.0) * ((12.8 - t) / 0.8).clamp(0.0, 1.0);
-        let step = if going.length() > 0.2 { (t * 9.0).sin().abs() * 0.02 } else { 0.0 };
-        let yaw = if there > 0.0 { PI + 0.5 } else { going.x.atan2(going.z) };
+        let step = if going.length() > 0.2 {
+            (t * 9.0).sin().abs() * 0.02
+        } else {
+            0.0
+        };
+        let yaw = if there > 0.0 {
+            PI + 0.5
+        } else {
+            going.x.atan2(going.z)
+        };
         let hand = Vec3::new(0.34, 1.0, -0.42);
         let looks_over = there * ((t - LIGHTER_CATCHES + 1.6) / 0.6).clamp(0.0, 1.0);
         return Some(Stance {
@@ -182,7 +196,7 @@ fn stance(shift: &Shift, there: f32) -> Option<Stance> {
             right: (there > 0.1).then(|| Vec3::new(0.6, 1.05, -0.2).lerp(hand, there)),
             mood: Mood::Tired,
             nod: 0.15,
-            turn: -1.25 * looks_over,
+            turn: 1.25 * looks_over,
         });
     }
     if there < 0.02 {
@@ -238,9 +252,21 @@ fn stand(
     for side in [-1.0f32, 1.0] {
         c.limb(
             &[
-                (root.transform_point(Vec3::new(side * 0.08, 0.03, 0.02)), 0.05, 0.07),
-                (root.transform_point(Vec3::new(side * 0.085, 0.45, 0.0)), 0.06, 0.06),
-                (root.transform_point(Vec3::new(side * 0.075, 0.88, 0.0)), 0.085, 0.085),
+                (
+                    root.transform_point(Vec3::new(side * 0.08, 0.03, 0.02)),
+                    0.05,
+                    0.07,
+                ),
+                (
+                    root.transform_point(Vec3::new(side * 0.085, 0.45, 0.0)),
+                    0.06,
+                    0.06,
+                ),
+                (
+                    root.transform_point(Vec3::new(side * 0.075, 0.88, 0.0)),
+                    0.085,
+                    0.085,
+                ),
             ],
             7,
         );
@@ -256,7 +282,13 @@ fn stand(
         10,
     );
     // Collar.
-    c.paint(scale(jacket, 1.4)).limb(&[(up(0.0, 0.43, 0.0), 0.062, 0.055), (up(0.0, 0.475, 0.005), 0.05, 0.045)], 8);
+    c.paint(scale(jacket, 1.4)).limb(
+        &[
+            (up(0.0, 0.43, 0.0), 0.062, 0.055),
+            (up(0.0, 0.475, 0.005), 0.05, 0.045),
+        ],
+        8,
+    );
     // The apron, tied at the back.
     c.paint(apron);
     let front = |x: f32, y: f32, z: f32| up(x, y, z);
@@ -274,15 +306,40 @@ fn stand(
     let neck = up(0.0, 0.47, 0.0);
     let turn = spine * Quat::from_rotation_y(s.turn) * Quat::from_rotation_x(s.nod - s.lean * 0.7);
     let skull = neck + turn * Vec3::new(0.0, 0.14, 0.02);
-    canvas.of(Stuff::Skin).home().limb(&[(neck - Vec3::Y * 0.03, 0.043, 0.043), (skull - turn * Vec3::Y * 0.06, 0.042, 0.042)], 7);
+    canvas.of(Stuff::Skin).home().limb(
+        &[
+            (neck - Vec3::Y * 0.03, 0.043, 0.043),
+            (skull - turn * Vec3::Y * 0.06, 0.042, 0.042),
+        ],
+        7,
+    );
     let hair = rgb(30, 26, 28);
     let c = canvas.of(Stuff::Grain);
-    c.at(Transform::from_translation(skull).with_rotation(turn).compute_affine()).paint(hair);
+    c.at(Transform::from_translation(skull)
+        .with_rotation(turn)
+        .compute_affine())
+        .paint(hair);
     // Pulled back, with some grey in it, and pinned up.
-    c.ball(Vec3::new(0.0, 0.03, -0.03), Vec3::new(0.106, 0.118, 0.092), 10);
-    c.ball(Vec3::new(0.0, -0.02, -0.045), Vec3::new(0.092, 0.09, 0.06), 9);
-    c.ball(Vec3::new(0.0, 0.103, 0.018), Vec3::new(0.088, 0.038, 0.078), 9);
-    c.paint(rgb(62, 56, 58)).ball(Vec3::new(0.0, 0.05, -0.115), Vec3::new(0.045, 0.045, 0.035), 7);
+    c.ball(
+        Vec3::new(0.0, 0.03, -0.03),
+        Vec3::new(0.106, 0.118, 0.092),
+        10,
+    );
+    c.ball(
+        Vec3::new(0.0, -0.02, -0.045),
+        Vec3::new(0.092, 0.09, 0.06),
+        9,
+    );
+    c.ball(
+        Vec3::new(0.0, 0.103, 0.018),
+        Vec3::new(0.088, 0.038, 0.078),
+        9,
+    );
+    c.paint(rgb(62, 56, 58)).ball(
+        Vec3::new(0.0, 0.05, -0.115),
+        Vec3::new(0.045, 0.045, 0.035),
+        7,
+    );
     // The middle of the face texture is at -x, which has to come to the front.
     *at = Transform::from_translation(skull).with_rotation(turn * Quat::from_rotation_y(FRAC_PI_2));
     *seen = Visibility::Inherited;
@@ -301,13 +358,27 @@ fn stand(
         let out = root.rotation * Vec3::new(side * 0.5, -1.0, -0.2);
         let to = hand - shoulder;
         let mid = shoulder + to * 0.5;
-        let bend = (0.31f32 * 0.31 - to.length_squared() * 0.25).max(0.0).sqrt();
-        let elbow = mid + (out - to * out.dot(to) / to.length_squared()).normalize_or(Vec3::NEG_Y) * bend;
+        let bend = (0.31f32 * 0.31 - to.length_squared() * 0.25)
+            .max(0.0)
+            .sqrt();
+        let elbow =
+            mid + (out - to * out.dot(to) / to.length_squared()).normalize_or(Vec3::NEG_Y) * bend;
         let c = canvas.of(Stuff::Grain);
         c.home().paint(jacket);
-        c.limb(&[(shoulder, 0.055, 0.055), (shoulder.lerp(elbow, 0.6), 0.047, 0.047), (elbow, 0.042, 0.042)], 7);
+        c.limb(
+            &[
+                (shoulder, 0.055, 0.055),
+                (shoulder.lerp(elbow, 0.6), 0.047, 0.047),
+                (elbow, 0.042, 0.042),
+            ],
+            7,
+        );
         canvas.of(Stuff::Sleeve).home().limb(
-            &[(elbow.lerp(shoulder, 0.1), 0.05, 0.05), (elbow.lerp(hand, 0.45), 0.046, 0.046), (elbow.lerp(hand, 0.8), 0.036, 0.036)],
+            &[
+                (elbow.lerp(shoulder, 0.1), 0.05, 0.05),
+                (elbow.lerp(hand, 0.45), 0.046, 0.046),
+                (elbow.lerp(hand, 0.8), 0.036, 0.036),
+            ],
             7,
         );
         canvas.of(Stuff::Skin).home().limb(
@@ -327,9 +398,17 @@ fn stand(
     {
         let tip = hand + Vec3::new(-0.07, 0.015, -0.03);
         let c = canvas.of(Stuff::Grain);
-        c.home().paint(rgb(200, 60, 50)).block(tip, Vec3::new(0.018, 0.05, 0.012), 1.0);
+        c.home()
+            .paint(rgb(200, 60, 50))
+            .block(tip, Vec3::new(0.018, 0.05, 0.012), 1.0);
         if t > 7.2 && t < LIGHTER_CATCHES + 0.6 {
-            canvas.sprite(Stuff::Fire, tip + Vec3::Y * 0.045, Vec2::new(0.018, 0.045), 0.0, [2.0; 3]);
+            canvas.sprite(
+                Stuff::Fire,
+                tip + Vec3::Y * 0.045,
+                Vec2::new(0.018, 0.045),
+                0.0,
+                [2.0; 3],
+            );
         }
     }
     if let (true, Some(hand)) = (calm, s.right) {
@@ -337,26 +416,21 @@ fn stand(
         let c = canvas.of(Stuff::Grain);
         let tip = hand + Vec3::new(0.02, 0.1, 0.02);
         c.home().paint(rgb(238, 234, 222));
-        c.limb(&[(hand + Vec3::Y * 0.02, 0.005, 0.005), (tip, 0.005, 0.005)], 5);
-        canvas.of(Stuff::Glow).home().paint([2.6, 0.7, 0.2]).ball(tip, Vec3::splat(0.007), 5);
+        c.limb(
+            &[(hand + Vec3::Y * 0.02, 0.005, 0.005), (tip, 0.005, 0.005)],
+            5,
+        );
+        canvas
+            .of(Stuff::Glow)
+            .home()
+            .paint([2.6, 0.7, 0.2])
+            .ball(tip, Vec3::splat(0.007), 5);
         *wisp += shift.delta * 8.0;
         while *wisp > 1.0 {
             *wisp -= 1.0;
             mess.puff(tip, Vec3::new(0.0, 0.13, 0.0), 0.014, 1.8, [0.6; 3]);
         }
     }
-}
-
-/// The fewest notes that make up an amount, in jiao, largest first.
-pub fn change(mut jiao: u32) -> Vec<u32> {
-    let mut out = Vec::new();
-    for value in [100, 50, 20, 10, 5, 2, 1] {
-        while jiao >= value {
-            jiao -= value;
-            out.push(value);
-        }
-    }
-    out
 }
 
 /// One note after another onto the counter.
@@ -383,8 +457,12 @@ fn pay_out(
             let n = i as f32;
             commands.spawn((
                 Cash {
-                    at: COUNTING + PER_NOTE * (n + 0.5),
-                    place: Vec3::new(1.275 + 0.012 * (n * 2.3).sin(), 0.962 + 0.0012 * n, 1.06 + 0.085 * n),
+                    at: note_falls(i),
+                    place: Vec3::new(
+                        1.275 + 0.012 * (n * 2.3).sin(),
+                        0.962 + 0.0012 * n,
+                        1.06 + 0.085 * n,
+                    ),
                     turn: 0.12 * (n * 1.9).sin(),
                 },
                 Mesh3d(mesh.clone()),
@@ -397,7 +475,11 @@ fn pay_out(
     let t = shift.sim.time();
     for (_, c, mut at, mut seen) in &mut cash {
         let s = ((t - c.at) / 0.18 + 1.0).clamp(0.0, 1.0);
-        *seen = if s > 0.0 { Visibility::Inherited } else { Visibility::Hidden };
+        *seen = if s > 0.0 {
+            Visibility::Inherited
+        } else {
+            Visibility::Hidden
+        };
         let from = Vec3::new(1.46, 1.08, 1.3);
         // Facing the cook, who stands to the west of the counter.
         *at = Transform::from_translation(from.lerp(c.place, s))

@@ -124,7 +124,8 @@ impl Builder<'_, '_, '_> {
         m.look.style.y = 0.0;
         let m = self.materials.add(m);
         let mut clay = Clay::new();
-        clay.at(place.compute_affine()).picture(Vec3::ZERO, width, height);
+        clay.at(place.compute_affine())
+            .picture(Vec3::ZERO, width, height);
         (self.fix(clay, &m), m)
     }
 }
@@ -179,7 +180,13 @@ fn build(
     front(&mut c, lo.x, hi.y, hi.x - lo.x, CEILING - hi.y);
     front(&mut c, hi.x, 0.0, x1 - hi.x, CEILING);
     let depth = BACK_Z - WALL_Z;
-    wall(&mut c, Vec3::new(x0, 0.0, BACK_Z), Vec3::NEG_Z * depth, up(1.6), per);
+    wall(
+        &mut c,
+        Vec3::new(x0, 0.0, BACK_Z),
+        Vec3::NEG_Z * depth,
+        up(1.6),
+        per,
+    );
     // The right wall has an opening onto the till.
     let right = |c: &mut Clay, z0: f32, z1: f32, y: f32, h: f32| {
         wall(c, Vec3::new(x1, y, z0), Vec3::Z * (z1 - z0), up(h), per);
@@ -191,7 +198,13 @@ fn build(
     b.fix(c, &tiles);
 
     let mut c = Clay::new();
-    wall(&mut c, Vec3::new(x0, 1.6, BACK_Z), Vec3::NEG_Z * depth, up(CEILING - 1.6), 1.0);
+    wall(
+        &mut c,
+        Vec3::new(x0, 1.6, BACK_Z),
+        Vec3::NEG_Z * depth,
+        up(CEILING - 1.6),
+        1.0,
+    );
     // The back wall, with a doorway.
     let back = |c: &mut Clay, a: f32, z: f32, y: f32, h: f32| {
         wall(c, Vec3::new(a, y, BACK_Z), Vec3::X * (z - a), up(h), 1.0);
@@ -200,37 +213,113 @@ fn build(
     back(&mut c, -0.9, -0.05, 2.0, CEILING - 2.0);
     back(&mut c, -0.05, x1, 0.0, CEILING);
     c.paint(scale([1.0; 3], 0.6));
-    wall(&mut c, Vec3::new(x0, CEILING, WALL_Z), Vec3::Z * depth, Vec3::X * (x1 - x0), 1.0);
+    wall(
+        &mut c,
+        Vec3::new(x0, CEILING, WALL_Z),
+        Vec3::Z * depth,
+        Vec3::X * (x1 - x0),
+        1.0,
+    );
     b.fix(c, &plaster);
 
     let mut c = Clay::new();
     let uv = Rect::new(0.0, 0.0, 5.0, 5.4);
-    c.sheet(Vec3::new(x0, 0.0, BACK_Z), Vec3::X * (x1 - x0), Vec3::NEG_Z * depth, (14, 16), uv);
+    c.sheet(
+        Vec3::new(x0, 0.0, BACK_Z),
+        Vec3::X * (x1 - x0),
+        Vec3::NEG_Z * depth,
+        (14, 16),
+        uv,
+    );
     b.fix(c, &floor);
 
     // Beyond: the yard, the dining room behind the hatch, and the same room beside the till.
     let mut c = Clay::new();
     c.paint(rgb(120, 112, 96));
-    wall(&mut c, Vec3::new(-2.6, 0.0, 5.2), Vec3::X * 4.4, up(3.0), 1.0);
-    c.sheet(Vec3::new(-2.6, 0.0, 5.2), Vec3::X * 4.4, Vec3::NEG_Z * 3.1, (8, 6), uv);
-    wall(&mut c, Vec3::new(-1.9, 0.0, 5.2), Vec3::NEG_Z * 3.1, up(3.0), 1.0);
-    wall(&mut c, Vec3::new(1.0, 0.0, 2.1), Vec3::Z * 3.1, up(3.0), 1.0);
+    wall(
+        &mut c,
+        Vec3::new(-2.6, 0.0, 5.2),
+        Vec3::X * 4.4,
+        up(3.0),
+        1.0,
+    );
+    c.sheet(
+        Vec3::new(-2.6, 0.0, 5.2),
+        Vec3::X * 4.4,
+        Vec3::NEG_Z * 3.1,
+        (8, 6),
+        uv,
+    );
+    wall(
+        &mut c,
+        Vec3::new(-1.9, 0.0, 5.2),
+        Vec3::NEG_Z * 3.1,
+        up(3.0),
+        1.0,
+    );
+    wall(
+        &mut c,
+        Vec3::new(1.0, 0.0, 2.1),
+        Vec3::Z * 3.1,
+        up(3.0),
+        1.0,
+    );
     c.paint(rgb(214, 150, 104));
-    wall(&mut c, Vec3::new(-2.6, 0.0, -3.2), Vec3::X * 7.2, up(2.6), 1.0);
-    wall(&mut c, Vec3::new(4.6, 0.0, -3.2), Vec3::Z * 6.0, up(2.6), 1.0);
-    c.sheet(Vec3::new(-2.6, 0.0, -1.0), Vec3::X * 7.2, Vec3::NEG_Z * 2.2, (10, 4), uv);
-    c.sheet(Vec3::new(1.5, 0.0, 2.8), Vec3::X * 3.1, Vec3::NEG_Z * 6.0, (6, 10), uv);
+    wall(
+        &mut c,
+        Vec3::new(-2.6, 0.0, -3.2),
+        Vec3::X * 7.2,
+        up(2.6),
+        1.0,
+    );
+    wall(
+        &mut c,
+        Vec3::new(4.6, 0.0, -3.2),
+        Vec3::Z * 6.0,
+        up(2.6),
+        1.0,
+    );
+    c.sheet(
+        Vec3::new(-2.6, 0.0, -1.0),
+        Vec3::X * 7.2,
+        Vec3::NEG_Z * 2.2,
+        (10, 4),
+        uv,
+    );
+    c.sheet(
+        Vec3::new(1.5, 0.0, 2.8),
+        Vec3::X * 3.1,
+        Vec3::NEG_Z * 6.0,
+        (6, 10),
+        uv,
+    );
     b.fix(c, &plaster);
     let mut c = Clay::new();
     // Round tables with stools, waiting.
-    for (x, z) in [(-0.9, -2.5), (0.6, -2.6), (3.0, -1.6), (3.2, 0.7), (3.0, 2.0)] {
+    for (x, z) in [
+        (-0.9, -2.5),
+        (0.6, -2.6),
+        (3.0, -1.6),
+        (3.2, 0.7),
+        (3.0, 2.0),
+    ] {
         c.at(Transform::from_xyz(x, 0.0, z).compute_affine());
-        c.paint(rgb(150, 70, 50)).lathe(&[(0.0, 0.76), (0.42, 0.76), (0.42, 0.72), (0.05, 0.7)], 9);
+        c.paint(rgb(150, 70, 50))
+            .lathe(&[(0.0, 0.76), (0.42, 0.76), (0.42, 0.72), (0.05, 0.7)], 9);
         c.lathe(&[(0.05, 0.0), (0.05, 0.7)], 5);
         for a in [0.4f32, 2.0, 3.6, 5.2] {
             let (s, co) = a.sin_cos();
             c.at(Transform::from_xyz(x + s * 0.6, 0.0, z + co * 0.6).compute_affine());
-            c.lathe(&[(0.1, 0.0), (0.05, 0.4), (0.13, 0.42), (0.13, 0.45), (0.0, 0.45)], 7);
+            c.lathe(
+                &[
+                    (0.1, 0.0),
+                    (0.05, 0.4),
+                    (0.13, 0.42),
+                    (0.13, 0.45),
+                    (0.0, 0.45),
+                ],
+                7,
+            );
         }
     }
     b.fix(c, &wood);
@@ -249,10 +338,22 @@ fn build(
     // The step under the back row of the rack.
     slab([-1.16, TOP, -0.97], [-0.34, TOP + 0.15, -0.74]);
     // The sill and frame of the hatch.
-    slab([lo.x - 0.04, lo.y - 0.03, WALL_Z - 0.3], [hi.x + 0.04, lo.y, WALL_Z + 0.13]);
-    slab([lo.x - 0.04, lo.y, WALL_Z - 0.1], [lo.x, hi.y, WALL_Z + 0.02]);
-    slab([hi.x, lo.y, WALL_Z - 0.1], [hi.x + 0.04, hi.y, WALL_Z + 0.02]);
-    slab([lo.x - 0.04, hi.y, WALL_Z - 0.1], [hi.x + 0.04, hi.y + 0.04, WALL_Z + 0.02]);
+    slab(
+        [lo.x - 0.04, lo.y - 0.03, WALL_Z - 0.3],
+        [hi.x + 0.04, lo.y, WALL_Z + 0.13],
+    );
+    slab(
+        [lo.x - 0.04, lo.y, WALL_Z - 0.1],
+        [lo.x, hi.y, WALL_Z + 0.02],
+    );
+    slab(
+        [hi.x, lo.y, WALL_Z - 0.1],
+        [hi.x + 0.04, hi.y, WALL_Z + 0.02],
+    );
+    slab(
+        [lo.x - 0.04, hi.y, WALL_Z - 0.1],
+        [hi.x + 0.04, hi.y + 0.04, WALL_Z + 0.02],
+    );
     // The hood, and its pipe.
     slab([-0.26, 2.08, -0.97], [0.62, 2.14, -0.42]);
     slab([-0.12, 2.14, -0.97], [0.48, 2.3, -0.56]);
@@ -275,7 +376,11 @@ fn build(
     c.block(Vec3::new(0.05, 2.38, 0.0), Vec3::new(1.3, 0.05, 0.12), tex);
     b.fix(c, &steel);
     let mut c = Clay::new();
-    c.paint([1.3, 1.5, 1.25]).block(Vec3::new(0.05, 2.34, 0.0), Vec3::new(1.2, 0.028, 0.028), 1.0);
+    c.paint([1.3, 1.5, 1.25]).block(
+        Vec3::new(0.05, 2.34, 0.0),
+        Vec3::new(1.2, 0.028, 0.028),
+        1.0,
+    );
     b.commands.spawn((
         Mesh3d(b.meshes.add(c.mesh())),
         MeshMaterial3d(palette.glow.clone()),
@@ -302,14 +407,34 @@ fn build(
         );
     }
     c.at(Transform::from_xyz(BURNER.x, 0.0, BURNER.z).compute_affine());
-    c.lathe(&[(0.185, TOP + 0.03), (0.17, TOP + 0.03), (0.13, TOP - 0.06), (0.0, TOP - 0.07)], 14);
+    c.lathe(
+        &[
+            (0.185, TOP + 0.03),
+            (0.17, TOP + 0.03),
+            (0.13, TOP - 0.06),
+            (0.0, TOP - 0.07),
+        ],
+        14,
+    );
     c.lathe(&[(0.2, TOP), (0.185, TOP + 0.03)], 14);
     // The ring the gas comes out of.
-    c.lathe(&[(0.09, TOP - 0.05), (0.09, TOP - 0.01), (0.05, TOP - 0.01), (0.05, TOP - 0.05)], 12);
+    c.lathe(
+        &[
+            (0.09, TOP - 0.05),
+            (0.09, TOP - 0.01),
+            (0.05, TOP - 0.01),
+            (0.05, TOP - 0.05),
+        ],
+        12,
+    );
     c.home();
     // Lever at the knee.
     c.block(Vec3::new(0.3, 0.62, -0.17), Vec3::new(0.03, 0.2, 0.03), 1.0);
-    c.block(Vec3::new(0.3, 0.52, -0.14), Vec3::new(0.09, 0.09, 0.02), 1.0);
+    c.block(
+        Vec3::new(0.3, 0.52, -0.14),
+        Vec3::new(0.09, 0.09, 0.02),
+        1.0,
+    );
     b.fix(c, &palette.iron);
 
     // --- Things, painted at the corners ---
@@ -318,48 +443,119 @@ fn build(
         let base = rack(i as u8);
         let (r, g, bl) = what.raw;
         c.home().paint(scale(rgb(r, g, bl), 0.75));
-        c.ball(base + Vec3::new(0.0, 0.075, 0.0), Vec3::new(0.09, 0.042, 0.092), 8);
-        crate::stove::heap(&mut c, what, base + Vec3::new(0.0, 0.1, 0.0), 0.075, 26, i as u32);
+        c.ball(
+            base + Vec3::new(0.0, 0.075, 0.0),
+            Vec3::new(0.09, 0.042, 0.092),
+            8,
+        );
+        crate::stove::heap(
+            &mut c,
+            what,
+            base + Vec3::new(0.0, 0.1, 0.0),
+            0.075,
+            26,
+            i as u32,
+        );
     }
     // Pots: oil, salt, soy sauce.
-    let pots = [([60, 44, 26], [206, 150, 40]), ([222, 220, 210], [240, 240, 236]), ([40, 24, 20], [34, 16, 10])];
+    let pots = [
+        ([60, 44, 26], [206, 150, 40]),
+        ([222, 220, 210], [240, 240, 236]),
+        ([40, 24, 20], [34, 16, 10]),
+    ];
     for (i, (body, inside)) in pots.into_iter().enumerate() {
         let at = pot(i as u8) - Vec3::Y * 0.06;
         c.at(Transform::from_translation(at).compute_affine());
         c.paint(rgb(body[0], body[1], body[2]));
         if i == 2 {
-            c.lathe(&[(0.045, 0.0), (0.05, 0.02), (0.05, 0.14), (0.018, 0.19), (0.018, 0.24), (0.0, 0.24)], 8);
+            c.lathe(
+                &[
+                    (0.045, 0.0),
+                    (0.05, 0.02),
+                    (0.05, 0.14),
+                    (0.018, 0.19),
+                    (0.018, 0.24),
+                    (0.0, 0.24),
+                ],
+                8,
+            );
         } else {
-            c.lathe(&[(0.05, 0.0), (0.062, 0.05), (0.06, 0.12), (0.052, 0.12), (0.05, 0.1)], 9);
-            c.paint(rgb(inside[0], inside[1], inside[2])).lathe(&[(0.052, 0.1), (0.0, 0.105)], 9);
+            c.lathe(
+                &[
+                    (0.05, 0.0),
+                    (0.062, 0.05),
+                    (0.06, 0.12),
+                    (0.052, 0.12),
+                    (0.05, 0.1),
+                ],
+                9,
+            );
+            c.paint(rgb(inside[0], inside[1], inside[2]))
+                .lathe(&[(0.052, 0.1), (0.0, 0.105)], 9);
         }
     }
     // Clean plates.
     c.paint(rgb(214, 214, 204));
     for i in 0..9 {
         let lean = (i as f32 * 2.4).sin() * 0.004;
-        c.at(Transform::from_translation(PLATES + Vec3::new(lean, 0.012 * i as f32, lean)).compute_affine());
-        c.lathe(&[(0.05, 0.0), (0.095, 0.012), (0.1, 0.018), (0.09, 0.016), (0.0, 0.008)], 12);
+        c.at(
+            Transform::from_translation(PLATES + Vec3::new(lean, 0.012 * i as f32, lean))
+                .compute_affine(),
+        );
+        c.lathe(
+            &[
+                (0.05, 0.0),
+                (0.095, 0.012),
+                (0.1, 0.018),
+                (0.09, 0.016),
+                (0.0, 0.008),
+            ],
+            12,
+        );
     }
     // The spike.
-    c.at(Transform::from_translation(SPIKE).compute_affine()).paint(rgb(70, 60, 50));
+    c.at(Transform::from_translation(SPIKE).compute_affine())
+        .paint(rgb(70, 60, 50));
     c.lathe(&[(0.04, 0.0), (0.035, 0.016), (0.0, 0.018)], 9);
-    c.paint(rgb(190, 190, 196)).lathe(&[(0.0035, 0.016), (0.0035, 0.14), (0.0, 0.16)], 4);
+    c.paint(rgb(190, 190, 196))
+        .lathe(&[(0.0035, 0.016), (0.0035, 0.14), (0.0, 0.16)], 4);
     // An ashtray that was once a tin.
-    c.at(Transform::from_translation(ASHTRAY).compute_affine()).paint(rgb(150, 60, 40));
-    c.lathe(&[(0.04, 0.0), (0.045, 0.035), (0.041, 0.035), (0.038, 0.012)], 10);
-    c.paint(rgb(110, 106, 100)).lathe(&[(0.038, 0.014), (0.0, 0.02)], 8);
+    c.at(Transform::from_translation(ASHTRAY).compute_affine())
+        .paint(rgb(150, 60, 40));
+    c.lathe(
+        &[(0.04, 0.0), (0.045, 0.035), (0.041, 0.035), (0.038, 0.012)],
+        10,
+    );
+    c.paint(rgb(110, 106, 100))
+        .lathe(&[(0.038, 0.014), (0.0, 0.02)], 8);
     for i in 0..7 {
         let a = i as f32 * 0.93;
         let at = ASHTRAY + Vec3::new(a.sin() * 0.022, 0.024, a.cos() * 0.022);
         let lean = Quat::from_euler(EulerRot::YXZ, a * 2.0, 1.2, 0.0);
-        c.at(Transform::from_translation(at).with_rotation(lean).compute_affine());
-        c.paint(rgb(206, 140, 70)).lathe(&[(0.0045, -0.012), (0.0045, 0.008), (0.0, 0.008)], 5);
+        c.at(Transform::from_translation(at)
+            .with_rotation(lean)
+            .compute_affine());
+        c.paint(rgb(206, 140, 70))
+            .lathe(&[(0.0045, -0.012), (0.0045, 0.008), (0.0, 0.008)], 5);
     }
     // The gas cylinder.
-    c.at(Transform::from_xyz(1.2, 0.0, 0.08).compute_affine()).paint(rgb(112, 118, 116));
-    c.lathe(&[(0.0, 0.02), (0.15, 0.04), (0.165, 0.1), (0.165, 0.78), (0.13, 0.9), (0.05, 0.95), (0.05, 1.0), (0.0, 1.02)], 11);
-    c.paint(rgb(150, 50, 40)).lathe(&[(0.02, 1.0), (0.05, 1.04), (0.02, 1.07), (0.0, 1.07)], 7);
+    c.at(Transform::from_xyz(1.2, 0.0, 0.08).compute_affine())
+        .paint(rgb(112, 118, 116));
+    c.lathe(
+        &[
+            (0.0, 0.02),
+            (0.15, 0.04),
+            (0.165, 0.1),
+            (0.165, 0.78),
+            (0.13, 0.9),
+            (0.05, 0.95),
+            (0.05, 1.0),
+            (0.0, 1.02),
+        ],
+        11,
+    );
+    c.paint(rgb(150, 50, 40))
+        .lathe(&[(0.02, 1.0), (0.05, 1.04), (0.02, 1.07), (0.0, 1.07)], 7);
     c.home().paint(rgb(60, 30, 26));
     c.limb(
         &[
@@ -378,11 +574,22 @@ fn build(
     c.ball(Vec3::new(-1.22, 0.72, 1.16), Vec3::new(0.22, 0.22, 0.3), 9);
     // The mop, resting.
     c.paint(rgb(120, 90, 56));
-    c.limb(&[(Vec3::new(-1.3, 0.1, 0.45), 0.013, 0.013), (Vec3::new(-1.42, 1.5, 0.4), 0.013, 0.013)], 5);
-    c.paint(rgb(110, 104, 96)).ball(Vec3::new(-1.29, 0.08, 0.45), Vec3::new(0.12, 0.09, 0.12), 7);
+    c.limb(
+        &[
+            (Vec3::new(-1.3, 0.1, 0.45), 0.013, 0.013),
+            (Vec3::new(-1.42, 1.5, 0.4), 0.013, 0.013),
+        ],
+        5,
+    );
+    c.paint(rgb(110, 104, 96))
+        .ball(Vec3::new(-1.29, 0.08, 0.45), Vec3::new(0.12, 0.09, 0.12), 7);
     // Cooked-on drips down the wall behind the stove, and a cloth that gave up.
     c.paint(rgb(148, 142, 128));
-    c.block(Vec3::new(0.37, TOP + 0.012, -0.27), Vec3::new(0.1, 0.02, 0.09), 3.0);
+    c.block(
+        Vec3::new(0.37, TOP + 0.012, -0.27),
+        Vec3::new(0.1, 0.02, 0.09),
+        3.0,
+    );
     b.fix(c, &palette.grain);
 
     // --- The till ---
@@ -401,10 +608,17 @@ fn build(
         let place = Transform::from_translation(at).with_rotation(Quat::from_rotation_x(-0.18));
         (what.label.clone(), 0.172, place)
     });
-    let pots = ["oil", "salt", "soy"].into_iter().enumerate().map(|(i, id)| {
-        let at = pot(i as u8) + Vec3::new(0.0, 0.0, 0.068);
-        (id.to_owned(), if i == 2 { 0.1 } else { 0.11 }, Transform::from_translation(at))
-    });
+    let pots = ["oil", "salt", "soy"]
+        .into_iter()
+        .enumerate()
+        .map(|(i, id)| {
+            let at = pot(i as u8) + Vec3::new(0.0, 0.0, 0.068);
+            (
+                id.to_owned(),
+                if i == 2 { 0.1 } else { 0.11 },
+                Transform::from_translation(at),
+            )
+        });
     for (id, width, place) in labels.chain(pots).collect::<Vec<_>>() {
         let (e, truth) = b.hang(paint::label(&pens, &text(&id)), width, place);
         let lie = lie.clone();
@@ -416,29 +630,58 @@ fn build(
     let red = [178, 40, 34];
     let cream = [226, 220, 200];
     let white = [214, 214, 204];
-    b.hang(paint::sign(&pens, &[&text("sign_hatch")], cream, red), 0.32, front(-0.73, 1.94));
-    b.hang(paint::sign(&pens, &[&text("sign_no_smoking")], white, red), 0.42, front(1.0, 1.93));
+    b.hang(
+        paint::sign(&pens, &[&text("sign_hatch")], cream, red),
+        0.32,
+        front(-0.73, 1.94),
+    );
+    b.hang(
+        paint::sign(&pens, &[&text("sign_no_smoking")], white, red),
+        0.42,
+        front(1.0, 1.93),
+    );
     let right = |y: f32, z: f32| {
         Transform::from_xyz(SIDE_X - 0.01, y, z).with_rotation(Quat::from_rotation_y(-FRAC_PI_2))
     };
-    b.hang(paint::sign(&pens, &[&text("sign_till")], cream, red), 0.4, right(2.2, 1.3));
     b.hang(
-        paint::sign(&pens, &[&text("sign_no_credit")], [236, 226, 180], [30, 30, 40]),
+        paint::sign(&pens, &[&text("sign_till")], cream, red),
+        0.4,
+        right(2.2, 1.3),
+    );
+    b.hang(
+        paint::sign(
+            &pens,
+            &[&text("sign_no_credit")],
+            [236, 226, 180],
+            [30, 30, 40],
+        ),
         0.42,
         Transform::from_xyz(1.14, 0.7, 1.3).with_rotation(Quat::from_rotation_y(-FRAC_PI_2)),
     );
     let gas = Transform::from_xyz(1.2, 0.0, 0.08)
         * Transform::from_rotation(Quat::from_rotation_y(-1.1))
         * Transform::from_xyz(0.0, 0.55, 0.168);
-    b.hang(paint::sign(&pens, &[&text("sign_gas")], [112, 118, 116], red), 0.2, gas);
+    b.hang(
+        paint::sign(&pens, &[&text("sign_gas")], [112, 118, 116], red),
+        0.2,
+        gas,
+    );
 
     // The pack: never empty, whatever the cook believes.
     let lying = Transform::from_translation(PACK + Vec3::Y * 0.012)
         .with_rotation(Quat::from_rotation_y(0.35) * Quat::from_rotation_x(-FRAC_PI_2));
-    b.hang(paint::packet(&pens, &text("brand"), &text("smoke")), 0.058, lying);
+    b.hang(
+        paint::packet(&pens, &text("brand"), &text("smoke")),
+        0.058,
+        lying,
+    );
     let mut c = Clay::new();
     c.at(lying.compute_affine()).paint(rgb(32, 58, 96));
-    c.block(Vec3::new(0.0, 0.0, -0.0115), Vec3::new(0.057, 0.086, 0.021), 4.0);
+    c.block(
+        Vec3::new(0.0, 0.0, -0.0115),
+        Vec3::new(0.057, 0.086, 0.021),
+        4.0,
+    );
     b.fix(c, &palette.grain);
 
     // The clock.
@@ -447,7 +690,11 @@ fn build(
     for (turns, length, width) in [(1.0, 0.055, 0.013), (12.0, 0.085, 0.008)] {
         let mut c = Clay::new();
         c.paint(rgb(24, 20, 20));
-        c.block(Vec3::new(0.0, length * 0.42, 0.004), Vec3::new(width, length * 1.2, 0.004), 1.0);
+        c.block(
+            Vec3::new(0.0, length * 0.42, 0.004),
+            Vec3::new(width, length * 1.2, 0.004),
+            1.0,
+        );
         b.commands.spawn((
             ClockHand { turns },
             Mesh3d(b.meshes.add(c.mesh())),
@@ -468,7 +715,12 @@ fn build(
             Transform::from_xyz(-0.9, 0.0, BACK_Z),
         ))
         .id();
-    let notice = paint::sign(&pens, &[&text("sign_kitchen"), &text("sign_keep_out")], white, red);
+    let notice = paint::sign(
+        &pens,
+        &[&text("sign_kitchen"), &text("sign_keep_out")],
+        white,
+        red,
+    );
     let red_paper = paint::fortune(&pens, &text("sign_fortune"));
     for (paper, width, y) in [(notice, 0.5, 1.28), (red_paper, 0.42, 1.68)] {
         let (e, _) = b.hang(paper, width, Transform::from_xyz(0.425, y, 0.028));
@@ -481,7 +733,13 @@ fn build(
     let mut c = Clay::new();
     let size = hi - lo + Vec2::splat(0.1);
     let corner = (lo - Vec2::splat(0.05)).extend(WALL_Z + 0.1);
-    c.sheet(corner, Vec3::X * size.x, up(size.y), (6, 4), Rect::new(0.0, 0.0, 1.3, 1.2));
+    c.sheet(
+        corner,
+        Vec3::X * size.x,
+        up(size.y),
+        (6, 4),
+        Rect::new(0.0, 0.0, 1.3, 1.2),
+    );
     b.commands.spawn((
         Bricks(m.clone()),
         Mesh3d(b.meshes.add(c.mesh())),
@@ -518,7 +776,11 @@ fn misread(
     if now != *was {
         *was = now;
         for (label, mut m) in &mut labels {
-            m.0 = if now { label.lie.clone() } else { label.truth.clone() };
+            m.0 = if now {
+                label.lie.clone()
+            } else {
+                label.truth.clone()
+            };
         }
     }
 }

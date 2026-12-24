@@ -23,12 +23,15 @@ struct Slip(usize);
 struct Sheet(Handle<Mesh>);
 
 pub fn plugin(app: &mut App) {
-    app.add_systems(Startup, |mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>| {
-        let mut c = Clay::new();
-        let height = WIDTH * paint::TICKET.1 as f32 / paint::TICKET.0 as f32;
-        c.picture(Vec3::ZERO, WIDTH, height);
-        commands.insert_resource(Sheet(meshes.add(c.mesh())));
-    })
+    app.add_systems(
+        Startup,
+        |mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>| {
+            let mut c = Clay::new();
+            let height = WIDTH * paint::TICKET.1 as f32 / paint::TICKET.0 as f32;
+            c.picture(Vec3::ZERO, WIDTH, height);
+            commands.insert_resource(Sheet(meshes.add(c.mesh())));
+        },
+    )
     .add_systems(Update, (write, lay).chain().in_set(Painting::Hang));
 }
 
@@ -104,7 +107,9 @@ fn lay(
 ) {
     let sim = &shift.sim;
     let place = |p: TicketPlace| {
-        let mut all: Vec<usize> = (0..sim.tickets.len()).filter(|n| sim.tickets[*n].place == p).collect();
+        let mut all: Vec<usize> = (0..sim.tickets.len())
+            .filter(|n| sim.tickets[*n].place == p)
+            .collect();
         all.sort_by_key(|n| sim.tickets[*n].laid);
         all
     };
@@ -128,7 +133,9 @@ fn lay(
                     .with_rotation(Quat::from_rotation_z(askew) * Quat::from_rotation_x(-0.35))
             }
             TicketPlace::Counter => Transform::from_translation(layout::laid(nth(&counter, n)))
-                .with_rotation(Quat::from_rotation_y(askew) * Quat::from_rotation_x(-FRAC_PI_2 + 0.12)),
+                .with_rotation(
+                    Quat::from_rotation_y(askew) * Quat::from_rotation_x(-FRAC_PI_2 + 0.12),
+                ),
             TicketPlace::Spiked => {
                 let up = 0.03 + 0.006 * nth(&spiked, n) as f32;
                 Transform::from_translation(SPIKE + Vec3::Y * up.min(0.14)).with_rotation(

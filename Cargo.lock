@@ -2086,6 +2086,7 @@ dependencies = [
  "wok-content",
  "wok-perception",
  "wok-sim",
+ "wok-sound",
 ]
 
 [[package]]
@@ -2732,6 +2733,7 @@ dependencies = [
  "wok-content",
  "wok-perception",
  "wok-sim",
+ "wok-sound",
 ]
 
 [[package]]
@@ -6095,6 +6097,16 @@ dependencies = [
  "ron",
  "serde",
  "wok-content",
+]
+
+[[package]]
+name = "wok-sound"
+version = "0.1.0"
+dependencies = [
+ "lewton",
+ "wok-content",
+ "wok-perception",
+ "wok-sim",
 ]
 
 [[package]]

@@ -84,20 +84,32 @@ fn arms(mut canvas: ResMut<Canvas>, mut hands: ResMut<Hands>, shift: Res<Shift>)
     let away = crate::stage::body(&shift);
 
     // The right arm belongs to the wok. It is this big because it has to be.
-    let wok = layout::wok(&sim.wok, shift.seconds);
+    let wok = crate::stage::wok(&shift);
     let grip = if crate::stage::at_stove(&shift) {
         wok.transform_point(layout::GRIP)
     } else {
         away.transform_point(Vec3::new(0.42, 0.78, -0.08))
     } + tremble(&shift, 0.0) * 0.5;
     let shoulder = away.transform_point(RIGHT_SHOULDER);
-    let bend = elbow(shoulder, grip, 0.36, 0.36, away.rotation * Vec3::new(1.0, 0.1, 0.35));
-    let strain = sim.wok.toss.map_or(0.0, |t| (1.0 - t.time / t.length) * t.power.min(1.0))
-        + 0.25 * sim.wok.lift
+    let bend = elbow(
+        shoulder,
+        grip,
+        0.36,
+        0.36,
+        away.rotation * Vec3::new(1.0, 0.1, 0.35),
+    );
+    let strain = sim
+        .wok
+        .toss
+        .map_or(0.0, |t| (1.0 - t.time / t.length) * t.power.min(1.0))
+        + 0.25 * crate::stage::lift(&shift)
         + 0.3 * sim.wok.swirl;
     let big = 1.0 + 0.13 * strain;
     let (up, low) = (|t: f32| shoulder.lerp(bend, t), |t: f32| bend.lerp(grip, t));
-    let belly = (grip - shoulder).cross(bend - shoulder).cross(grip - shoulder).normalize_or(Vec3::Y);
+    let belly = (grip - shoulder)
+        .cross(bend - shoulder)
+        .cross(grip - shoulder)
+        .normalize_or(Vec3::Y);
     canvas.of(Stuff::Arm).limb(
         &[
             (up(-0.12), 0.07, 0.07),
@@ -120,12 +132,24 @@ fn arms(mut canvas: ResMut<Canvas>, mut hands: ResMut<Hands>, shift: Res<Shift>)
     } else {
         away.rotation * Vec3::NEG_Z
     };
-    fist(canvas.of(Stuff::Skin), grip, (grip - bend).normalize_or(Vec3::NEG_Z), handle, 1.75);
+    fist(
+        canvas.of(Stuff::Skin),
+        grip,
+        (grip - bend).normalize_or(Vec3::NEG_Z),
+        handle,
+        1.75,
+    );
 
     // The left arm does everything else.
     let palm = palm(&shift);
     let shoulder = away.transform_point(LEFT_SHOULDER);
-    let bend = elbow(shoulder, palm, 0.33, 0.33, away.rotation * Vec3::new(-0.7, -0.8, 0.1));
+    let bend = elbow(
+        shoulder,
+        palm,
+        0.33,
+        0.33,
+        away.rotation * Vec3::new(-0.7, -0.8, 0.1),
+    );
     let reach = (palm - bend).normalize_or(Vec3::NEG_Z);
     let wrist = palm - reach * 0.055;
     canvas.of(Stuff::Skin).limb(
@@ -163,9 +187,21 @@ fn fist(clay: &mut Clay, at: Vec3, reach: Vec3, handle: Vec3, big: f32) {
     clay.home();
     clay.limb(
         &[
-            (at - reach * 0.05 * big + over * 0.01, 0.03 * big, 0.03 * big),
-            (at - reach * 0.02 * big + over * 0.012, 0.04 * big, 0.032 * big),
-            (at + reach * 0.012 * big + over * 0.012, 0.042 * big, 0.026 * big),
+            (
+                at - reach * 0.05 * big + over * 0.01,
+                0.03 * big,
+                0.03 * big,
+            ),
+            (
+                at - reach * 0.02 * big + over * 0.012,
+                0.04 * big,
+                0.032 * big,
+            ),
+            (
+                at + reach * 0.012 * big + over * 0.012,
+                0.042 * big,
+                0.026 * big,
+            ),
             (at + reach * 0.03 * big, 0.02 * big, 0.012 * big),
         ],
         9,
@@ -188,10 +224,22 @@ fn fist(clay: &mut Clay, at: Vec3, reach: Vec3, handle: Vec3, big: f32) {
     let w = 0.013 * big;
     clay.limb(
         &[
-            (at - reach * 0.03 * big - handle * 0.035 * big, w * 1.2, w * 1.2),
+            (
+                at - reach * 0.03 * big - handle * 0.035 * big,
+                w * 1.2,
+                w * 1.2,
+            ),
             (at - handle * 0.05 * big + over * 0.02 * big, w * 1.1, w),
-            (at - handle * 0.03 * big + over * 0.034 * big + out * 0.012, w, w * 0.9),
-            (at - handle * 0.008 * big + over * 0.034 * big + out * 0.02, w * 0.4, w * 0.4),
+            (
+                at - handle * 0.03 * big + over * 0.034 * big + out * 0.012,
+                w,
+                w * 0.9,
+            ),
+            (
+                at - handle * 0.008 * big + over * 0.034 * big + out * 0.02,
+                w * 0.4,
+                w * 0.4,
+            ),
         ],
         6,
     );
@@ -216,17 +264,36 @@ fn fingers(clay: &mut Clay, palm: Vec3, reach: Vec3, closed: bool) {
         let a = root + (reach * (1.0 - curl * 0.35) + down * curl * 0.5) * 0.03 * long;
         let b = a + (reach * (1.0 - curl) + down * curl) * 0.026 * long;
         clay.limb(
-            &[(root, 0.0085, 0.0085), (a, 0.0082, 0.008), (b, 0.007, 0.007), (b + down * 0.003, 0.003, 0.003)],
+            &[
+                (root, 0.0085, 0.0085),
+                (a, 0.0082, 0.008),
+                (b, 0.007, 0.007),
+                (b + down * 0.003, 0.003, 0.003),
+            ],
             5,
         );
     }
     let root = palm + side * 0.03 - reach * 0.012;
     let tip = palm + side * (0.034 - 0.02 * curl) + reach * 0.03 + down * 0.026 * curl;
-    clay.limb(&[(root, 0.0105, 0.0105), (root.lerp(tip, 0.55) + side * 0.008, 0.0095, 0.009), (tip, 0.005, 0.005)], 5);
+    clay.limb(
+        &[
+            (root, 0.0105, 0.0105),
+            (root.lerp(tip, 0.55) + side * 0.008, 0.0095, 0.009),
+            (tip, 0.005, 0.005),
+        ],
+        5,
+    );
 }
 
 /// A cigarette, with its filter at `at`, pointing along `along`.
-fn cigarette(canvas: &mut Canvas, c: &Cigarette, at: Vec3, along: Vec3, drag: f32, size: f32) -> Vec3 {
+fn cigarette(
+    canvas: &mut Canvas,
+    c: &Cigarette,
+    at: Vec3,
+    along: Vec3,
+    drag: f32,
+    size: f32,
+) -> Vec3 {
     let r = 0.0042 * size;
     let clay = canvas.of(Stuff::Grain);
     clay.home();
@@ -237,7 +304,11 @@ fn cigarette(canvas: &mut Canvas, c: &Cigarette, at: Vec3, along: Vec3, drag: f3
     clay.paint(rgb(238, 234, 222));
     clay.limb(&[(filter, r, r), (tip, r, r)], 6);
     if !c.lit {
-        clay.paint(if c.is_spent() { rgb(50, 44, 40) } else { rgb(190, 150, 90) });
+        clay.paint(if c.is_spent() {
+            rgb(50, 44, 40)
+        } else {
+            rgb(190, 150, 90)
+        });
         clay.limb(&[(tip, r, r), (tip + along * 0.002, r * 0.5, r * 0.5)], 6);
         return tip;
     }
@@ -246,13 +317,23 @@ fn cigarette(canvas: &mut Canvas, c: &Cigarette, at: Vec3, along: Vec3, drag: f3
     let end = tip + (along + Vec3::NEG_Y * 0.35 * c.ash.min(0.5)) * ash;
     clay.paint(rgb(134, 130, 126));
     clay.limb(
-        &[(tip, r * 1.02, r * 1.02), (tip.lerp(end, 0.5), r * 0.95, r), (end, r * 0.6, r * 0.7)],
+        &[
+            (tip, r * 1.02, r * 1.02),
+            (tip.lerp(end, 0.5), r * 0.95, r),
+            (end, r * 0.6, r * 0.7),
+        ],
         6,
     );
     let hot = 0.55 + 2.4 * drag;
     let glow = canvas.of(Stuff::Glow);
     glow.home().paint([1.6 * hot, 0.42 * hot, 0.08 * hot]);
-    glow.limb(&[(tip - along * 0.0035 * size, r * 1.06, r * 1.06), (tip + along * 0.002 * size, r * 1.1, r * 1.1)], 6);
+    glow.limb(
+        &[
+            (tip - along * 0.0035 * size, r * 1.06, r * 1.06),
+            (tip + along * 0.002 * size, r * 1.1, r * 1.1),
+        ],
+        6,
+    );
     end
 }
 
@@ -304,20 +385,42 @@ fn smoking(
         }
         Holding::Ingredient { which, amount } => {
             let clay = canvas.of(Stuff::Grain);
-            stove::handful(clay, &content, *which as usize, *amount, palm + Vec3::new(0.0, -0.025, -0.02));
+            stove::handful(
+                clay,
+                &content,
+                *which as usize,
+                *amount,
+                palm + Vec3::new(0.0, -0.025, -0.02),
+            );
         }
         Holding::Dose(which) => {
             // A ladle, a pinch, a glug.
             let clay = canvas.of(Stuff::Grain);
-            clay.at(Transform::from_translation(palm + Vec3::new(0.0, -0.035, -0.03)).compute_affine());
+            clay.at(
+                Transform::from_translation(palm + Vec3::new(0.0, -0.035, -0.03)).compute_affine(),
+            );
             match which {
                 1 => {
-                    clay.paint(rgb(240, 240, 236)).ball(Vec3::ZERO, Vec3::splat(0.012), 5);
+                    clay.paint(rgb(240, 240, 236))
+                        .ball(Vec3::ZERO, Vec3::splat(0.012), 5);
                 }
                 _ => {
                     clay.paint(rgb(170, 172, 176));
-                    clay.lathe(&[(0.0, -0.014), (0.024, -0.008), (0.03, 0.008), (0.026, 0.008), (0.0, -0.002)], 8);
-                    let sauce = if *which == 0 { rgb(206, 150, 40) } else { rgb(40, 18, 10) };
+                    clay.lathe(
+                        &[
+                            (0.0, -0.014),
+                            (0.024, -0.008),
+                            (0.03, 0.008),
+                            (0.026, 0.008),
+                            (0.0, -0.002),
+                        ],
+                        8,
+                    );
+                    let sauce = if *which == 0 {
+                        rgb(206, 150, 40)
+                    } else {
+                        rgb(40, 18, 10)
+                    };
                     clay.paint(sauce).lathe(&[(0.025, 0.004), (0.0, 0.005)], 8);
                 }
             }
@@ -325,7 +428,8 @@ fn smoking(
         _ => {}
     }
     // A stream from the hand to the wok as the dose goes in.
-    if let (Some(Errand::Oil | Errand::Soy | Errand::Salt), Place::Wok) = (sim.hand.errand, sim.hand.to)
+    if let (Some(Errand::Oil | Errand::Soy | Errand::Salt), Place::Wok) =
+        (sim.hand.errand, sim.hand.to)
         && sim.hand.travel > 0.8
     {
         let color = match sim.hand.errand {
@@ -335,7 +439,13 @@ fn smoking(
         };
         let clay = canvas.of(Stuff::Grain);
         clay.home().paint(color);
-        clay.limb(&[(palm + Vec3::NEG_Y * 0.03, 0.005, 0.005), (layout::WOK + Vec3::new(-0.05, 0.02, 0.0), 0.003, 0.003)], 4);
+        clay.limb(
+            &[
+                (palm + Vec3::NEG_Y * 0.03, 0.005, 0.005),
+                (layout::WOK + Vec3::new(-0.05, 0.02, 0.0), 0.003, 0.003),
+            ],
+            4,
+        );
     }
 
     // Smoke: a thread from the tip, and a cloud after each drag.
@@ -343,7 +453,13 @@ fn smoking(
     while *wisp > 1.0 {
         *wisp -= 1.0;
         for tip in &tips {
-            mess.puff(*tip, Vec3::new(0.0, 0.17, 0.01), 0.014, 1.4, [0.75, 0.78, 0.82]);
+            mess.puff(
+                *tip,
+                Vec3::new(0.0, 0.17, 0.01),
+                0.014,
+                1.4,
+                [0.75, 0.78, 0.82],
+            );
         }
     }
     if sim.drag > 0.0 {
@@ -353,7 +469,13 @@ fn smoking(
         let count = (*held_breath * 9.0).clamp(2.0, 12.0) as u32;
         for i in 0..count {
             let speed = real.rotation * Vec3::new(0.0, -0.12, -0.38 - 0.04 * i as f32);
-            mess.puff(mouth + speed * 0.03 * i as f32, speed, 0.035, 1.9, blend([0.4; 3], [0.62, 0.62, 0.66], 0.5));
+            mess.puff(
+                mouth + speed * 0.03 * i as f32,
+                speed,
+                0.035,
+                1.9,
+                blend([0.4; 3], [0.62, 0.62, 0.66], 0.5),
+            );
         }
         *held_breath = 0.0;
     }

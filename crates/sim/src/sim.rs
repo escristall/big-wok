@@ -1,13 +1,25 @@
-use crate::{Burner, Errand, Food, Gaze, Intent, Payslip, Rng, Verdict, Wok, stove::Poured};
+use crate::{
+    Burner, Errand, Food, Gaze, Intent, Payslip, Rng, Verdict, Wok,
+    pay::{change, note_falls},
+    stove::Poured,
+};
 use std::{collections::VecDeque, sync::Arc};
 use wok_content::{Content, Note};
 
 /// The day passes in steps of this many seconds.
 pub const TICK: f32 = 0.02;
-/// Seconds from the door to the burner catching.
+/// Seconds from the yard to having two free hands.
 pub const WALK_IN: f32 = 10.0;
+/// Moments in the walk in, for whoever draws it and whoever makes it heard.
+pub const DOOR_OPENS: f32 = 1.0;
+pub const SWITCH: f32 = 3.6;
+/// The burner catches from the cigarette.
+pub const CATCHES: f32 = 9.1;
 /// Seconds from closing time to black.
 pub const CLOSING: f32 = 22.0;
+/// The moment in it when the counting starts, and the time for each note.
+pub const COUNTING: f32 = 11.3;
+pub const PER_NOTE: f32 = 0.5;
 /// Food that fits on a plate, in handfuls. The rest slides off.
 const PLATEFUL: f32 = 3.4;
 /// Ash longer than this may fall on its own.
@@ -285,6 +297,9 @@ pub enum Event {
     },
     LighterFetched,
     Closed,
+    NoteLaid {
+        jiao: u32,
+    },
     Paid {
         jiao: u32,
     },
@@ -464,10 +479,12 @@ impl Sim {
         match self.phase {
             Phase::WalkIn => {
                 self.smolder(0.0);
-                if self.time() >= WALK_IN {
+                if self.time() >= CATCHES && !self.burner.lit {
                     self.burner.lit = true;
                     self.burner.gas = crate::IDLE;
                     self.events.push(Event::BurnerLit { by_cook: true });
+                }
+                if self.time() >= WALK_IN {
                     self.enter(Phase::Work);
                 }
             }
@@ -480,10 +497,17 @@ impl Sim {
                 }
             }
             Phase::Closing => {
-                let before = self.time() - TICK;
-                if before < CLOSING * 0.5 && self.time() >= CLOSING * 0.5 {
-                    let jiao = self.payslip.as_ref().map_or(0, |p| p.total);
-                    self.events.push(Event::Paid { jiao });
+                let (before, now) = (self.time() - TICK, self.time());
+                let total = self.payslip.as_ref().map_or(0, |p| p.total);
+                let notes = change(total);
+                let last = notes.len();
+                for (n, jiao) in notes.into_iter().enumerate() {
+                    if before < note_falls(n) && now >= note_falls(n) {
+                        self.events.push(Event::NoteLaid { jiao });
+                        if n + 1 == last {
+                            self.events.push(Event::Paid { jiao: total });
+                        }
+                    }
                 }
                 if self.time() >= CLOSING {
                     self.enter(Phase::Over);
