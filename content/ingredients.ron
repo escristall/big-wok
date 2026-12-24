@@ -1,0 +1,12 @@
+// What stands on the rack, in the order of the keys 1 to 8: top row first, left to right.
+// `seconds`: how long over a full flame until it is done. `look`: raw and cooked colour, and shape.
+[
+    (id: "tomato", label: "tomato", seconds: 7.0, raw: (214, 52, 38), done: (226, 84, 44), shape: Wedge),
+    (id: "egg", label: "egg", seconds: 5.0, raw: (250, 206, 70), done: (250, 214, 96), shape: Curd),
+    (id: "rice", label: "rice", seconds: 7.5, raw: (244, 242, 232), done: (246, 226, 170), shape: Grain),
+    (id: "scallion", label: "scallion", seconds: 4.0, raw: (96, 176, 62), done: (74, 142, 48), shape: Ring),
+    (id: "pepper", label: "pepper", seconds: 6.5, raw: (54, 142, 48), done: (70, 150, 44), shape: Strip),
+    (id: "pork", label: "pork", seconds: 8.0, raw: (222, 128, 122), done: (170, 104, 70), shape: Strip),
+    (id: "cabbage", label: "cabbage", seconds: 7.0, raw: (222, 234, 190), done: (204, 214, 138), shape: Leaf),
+    (id: "potato", label: "potato", seconds: 8.0, raw: (240, 226, 160), done: (236, 204, 104), shape: Strip),
+]

@@ -1,0 +1,36 @@
+// One evening shift. Times are seconds since the burner caught.
+(
+    seconds: 480.0,
+    // What the wall clock shows at the start and at closing time.
+    clock: (17.0, 21.0),
+    tables: 8,
+    tickets: [
+        // A quiet start: one dish at a time, and time to look at things.
+        (at: (4.0, 6.0), dish: ["tomato_egg"], plates: (1, 1), note: None),
+        (at: (52.0, 58.0), dish: ["egg_rice"], plates: (1, 1), note: None),
+        (at: (98.0, 106.0), dish: ["pepper_pork", "pepper_potato"], plates: (1, 1), note: None),
+        // The rush.
+        (at: (142.0, 148.0), dish: ["cabbage_pork", "pepper_pork"], plates: (1, 2), note: None),
+        (at: (166.0, 174.0), dish: ["egg_rice"], plates: (1, 1), note: Some(NoScallion)),
+        (at: (186.0, 194.0), dish: ["pepper_potato", "tomato_egg"], plates: (2, 2), note: None),
+        (at: (212.0, 220.0), dish: ["pepper_pork", "cabbage_pork"], plates: (1, 1), note: Some(Hurry)),
+        (at: (236.0, 246.0), dish: ["tomato_egg", "egg_rice"], plates: (1, 2), note: None),
+        (at: (262.0, 270.0), dish: ["pepper_potato", "pepper_pork"], plates: (1, 1), note: None),
+        (at: (286.0, 296.0), dish: ["cabbage_pork", "tomato_egg"], plates: (1, 1), note: Some(Hurry)),
+        // It thins out.
+        (at: (338.0, 350.0), dish: ["egg_rice"], plates: (1, 1), note: Some(NoScallion)),
+        (at: (396.0, 410.0), dish: ["cabbage_pork", "pepper_potato"], plates: (1, 1), note: None),
+    ],
+    // In jiao. Nobody ever tells the cook any of this.
+    pay: (
+        least: 12,
+        share: 0.45,
+        steady: 60,
+        patience: 60.0,
+        wrong: 6,
+        filth: 8,
+        broken_plate: 5,
+        lighter: 25,
+        unserved: 9,
+    ),
+)

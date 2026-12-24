@@ -10,7 +10,14 @@ pub struct Options {
 impl Options {
     pub fn read() -> Self {
         let a: Vec<String> = std::env::args().collect();
-        Self { screenshot: a.get(1).cloned(), size: (1280, 720), frames: 1, every: 0.04 }
+        Self {
+            screenshot: a.get(1).cloned(),
+            size: (1280, 720),
+            frames: 1,
+            every: 0.04,
+        }
     }
-    pub fn run_up(&self) -> f32 { 0.2 }
+    pub fn run_up(&self) -> f32 {
+        0.2
+    }
 }

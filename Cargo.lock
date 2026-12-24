@@ -6075,6 +6075,8 @@ dependencies = [
 name = "wok-content"
 version = "0.1.0"
 dependencies = [
+ "ab_glyph",
+ "ron",
  "serde",
 ]
 
@@ -6082,14 +6084,17 @@ dependencies = [
 name = "wok-perception"
 version = "0.1.0"
 dependencies = [
- "serde",
+ "wok-content",
+ "wok-sim",
 ]
 
 [[package]]
 name = "wok-sim"
 version = "0.1.0"
 dependencies = [
+ "ron",
  "serde",
+ "wok-content",
 ]
 
 [[package]]

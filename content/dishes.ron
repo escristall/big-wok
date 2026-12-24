@@ -1,0 +1,8 @@
+// `parts`: handfuls in one plate. Seasoning is salt or soy sauce. Prices are in jiao.
+[
+    (id: "tomato_egg", name: "dish_tomato_egg", price: 50, parts: [("tomato", 1.0), ("egg", 1.0)], seasoning: Salt),
+    (id: "egg_rice", name: "dish_egg_rice", price: 30, parts: [("egg", 1.0), ("rice", 1.0), ("scallion", 0.7)], seasoning: Salt),
+    (id: "pepper_pork", name: "dish_pepper_pork", price: 80, parts: [("pepper", 1.0), ("pork", 1.0)], seasoning: Soy),
+    (id: "pepper_potato", name: "dish_pepper_potato", price: 40, parts: [("pepper", 1.0), ("potato", 1.0)], seasoning: Salt),
+    (id: "cabbage_pork", name: "dish_cabbage_pork", price: 70, parts: [("cabbage", 1.0), ("pork", 1.0)], seasoning: Soy),
+]

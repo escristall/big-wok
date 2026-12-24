@@ -119,7 +119,10 @@ impl Paper {
         let side = (size - scaled.h_advance(id)) * 0.5;
         let glyph = id.with_scale_and_position(
             PxScale::from(size),
-            point(x + side, y + scaled.ascent() - (scaled.height() - size) * 0.5),
+            point(
+                x + side,
+                y + scaled.ascent() - (scaled.height() - size) * 0.5,
+            ),
         );
         if let Some(outline) = font.outline_glyph(glyph) {
             let b = outline.px_bounds();
@@ -138,7 +141,15 @@ impl Paper {
     }
 
     /// Top to bottom, as on a door or a shop sign.
-    pub fn write_down(&mut self, font: &FontRef, text: &str, x: f32, y: f32, size: f32, color: Rgb) {
+    pub fn write_down(
+        &mut self,
+        font: &FontRef,
+        text: &str,
+        x: f32,
+        y: f32,
+        size: f32,
+        color: Rgb,
+    ) {
         for (i, c) in text.chars().enumerate() {
             self.glyph(font, c, x, y + i as f32 * size, size, color);
         }
