@@ -1,6 +1,7 @@
 //! Decides what can be heard, from what happens and from what the cook makes of it.
 
 use crate::{Cue, Desk, Fx, Levels};
+use wok_content::Note;
 use wok_perception::{Break, Perception};
 use wok_sim::{
     CATCHES, DOOR_OPENS, Event, LIGHTER_CATCHES, Landing, Litter, Phase, SMOKING, SWITCH, Sim,
@@ -285,7 +286,7 @@ impl Score {
                 let dish = &sim.content().dishes[t.dish].id;
                 desk.cues.push(Cue::Say(format!("table_{}", t.table)));
                 desk.cues.push(Cue::Say(format!("say_{dish}_{}", t.plates)));
-                if t.note.is_some() {
+                if t.note == Some(Note::NoScallion) {
                     desk.cues.push(Cue::Say("note_no_scallion".into()));
                 }
             }

@@ -34,8 +34,9 @@ pub struct Low {
 
 impl Low {
     pub fn next(&mut self, x: f32, hz: f32) -> f32 {
-        let a = 1.0 - (-TAU * hz / RATE as f32).exp();
-        self.y += (x - self.y) * a;
+        // No exponentials: this runs for every sample, in browsers too.
+        let w = TAU * hz / RATE as f32;
+        self.y += (x - self.y) * w / (1.0 + w);
         self.y
     }
 }
@@ -55,7 +56,9 @@ pub struct Bands {
 
 impl Band {
     pub fn next(&mut self, x: f32, hz: f32, q: f32) -> Bands {
-        let g = (std::f32::consts::PI * hz.min(15_000.0) / RATE as f32).tan();
+        // As good as a tangent for what is left after the limit.
+        let w = std::f32::consts::PI * hz.min(14_000.0) / RATE as f32;
+        let g = w * (15.0 - w * w) / (15.0 - 6.0 * w * w);
         let k = 1.0 / q;
         let high = (x - (k + g) * self.a - self.b) / (1.0 + g * (g + k));
         let band = g * high + self.a;

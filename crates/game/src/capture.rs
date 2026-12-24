@@ -205,7 +205,7 @@ fn tempo(
     );
 }
 
-fn save(image: &Image, path: &str) -> Result<(), String> {
+pub fn save(image: &Image, path: &str) -> Result<(), String> {
     let picture = image
         .clone()
         .try_into_dynamic()

@@ -72,6 +72,20 @@ fn no_chinese_in_the_code() {
     );
 }
 
+/// No menus, meters, prompts or subtitles. The easiest way is not to have any means of
+/// drawing them.
+#[test]
+fn there_is_no_interface() {
+    let manifest = fs::read_to_string(root().join("crates/game/Cargo.toml")).unwrap();
+    for part in ["bevy_ui", "bevy_text", "default_font", "egui"] {
+        assert!(!manifest.contains(part), "the game does not need {part}");
+    }
+    for p in Content::bundled().all_phrases() {
+        let latin = p.text.chars().any(|c| c.is_ascii_alphabetic());
+        assert!(!latin, "{} is not in Chinese: {}", p.id, p.text);
+    }
+}
+
 #[test]
 fn problems_are_found() {
     let break_it = |file: &str, from: &str, to: &str| {

@@ -131,8 +131,8 @@ pub struct Mixer {
 }
 
 fn pan(x: f32, to: f32) -> (f32, f32) {
-    let a = (to.clamp(-1.0, 1.0) + 1.0) * PI / 4.0;
-    (x * a.cos(), x * a.sin())
+    let right = (to.clamp(-1.0, 1.0) + 1.0) * 0.5;
+    (x * (1.0 - right).sqrt(), x * right.sqrt())
 }
 
 impl Mixer {
@@ -250,8 +250,13 @@ impl Mixer {
 
     /// The tube overhead. Mains, twice over, and a loose cover.
     fn tube(&mut self) -> f32 {
-        let t = (self.time * 100.0 % 1.0) as f32 * TAU;
-        let hum = t.sin() + 0.5 * (2.0 * t).sin() + 0.35 * (3.0 * t).sin() + 0.3 * (7.0 * t).sin();
+        let (s, c) = ((self.time * 100.0).fract() as f32 * TAU).sin_cos();
+        let s2 = s * s;
+        // The sines of two, three and seven times the angle.
+        let two = 2.0 * s * c;
+        let three = s * (3.0 - 4.0 * s2);
+        let seven = s * (7.0 - s2 * (56.0 - s2 * (112.0 - 64.0 * s2)));
+        let hum = s + 0.5 * two + 0.35 * three + 0.3 * seven;
         hum * 0.009 * self.now.hum
     }
 
@@ -342,9 +347,14 @@ impl Mixer {
 
         // Cotton wool.
         let near = 1.0 - 0.8 * self.now.away;
-        let hz = 17_000.0 * (0.036f32).powf(self.now.dull.max(self.now.away));
+        let wool = self.now.dull.max(self.now.away);
+        let hz = if wool > 0.01 {
+            17_000.0 * (0.036f32).powf(wool)
+        } else {
+            0.0
+        };
         for (side, s) in [&mut sum.0, &mut sum.1].into_iter().enumerate() {
-            if self.now.dull.max(self.now.away) > 0.01 {
+            if wool > 0.01 {
                 let once = self.dulled[side][0].next(*s, hz);
                 *s = self.dulled[side][1].next(once, hz);
             }

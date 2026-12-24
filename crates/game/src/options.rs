@@ -29,7 +29,8 @@ usage: game [options]
   --frames N          write N pictures, FILE_000.png and so on
   --every SECONDS     this far apart (default 0.04)
   --size WxH          size of the picture (default 1280x720)
-  --debug             print the true state once a second (in a window, in its title)";
+  --shutter FILE      write the picture that the browser demo waits behind, and exit
+  --debug             print the true state once a second. Not in release builds";
 
 #[derive(Resource, Clone, Debug)]
 pub struct Options {
@@ -47,6 +48,7 @@ pub struct Options {
     pub every: f32,
     pub size: (u32, u32),
     pub debug: bool,
+    pub shutter: Option<String>,
 }
 
 /// Seconds shown before the moment, so that smoke and limbs are where they should be.
@@ -70,10 +72,11 @@ impl Options {
             every: 0.04,
             size: (1280, 720),
             debug: false,
+            shutter: None,
         };
         let mut args = arguments().into_iter();
         while let Some(name) = args.next() {
-            if name == "--debug" {
+            if name == "--debug" && cfg!(debug_assertions) {
                 o.debug = true;
                 continue;
             }
@@ -110,6 +113,7 @@ impl Options {
                     o.look = Some(degrees * std::f32::consts::PI / 180.0);
                 }
                 "--screenshot" => o.screenshot = Some(value),
+                "--shutter" => o.shutter = Some(value),
                 "--frames" => o.frames = number::<u32>(&name, &value)?.max(1),
                 "--every" => o.every = number(&name, &value)?,
                 "--size" => {
@@ -265,7 +269,6 @@ fn arguments() -> Vec<String> {
             Some((k @ ("seed" | "cook" | "at" | "after" | "craving" | "break"), v)) => {
                 args.extend([format!("--{k}"), v.replace("%3A", ":")]);
             }
-            _ if pair == "debug" => args.push("--debug".into()),
             _ => {}
         }
     }

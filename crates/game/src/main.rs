@@ -30,6 +30,13 @@ fn main() -> AppExit {
         Ok(options) => options,
         Err(e) => return give_up(&e),
     };
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(path) = &options.shutter {
+        return match capture::save(&paint::shutter().image(), path) {
+            Ok(()) => AppExit::Success,
+            Err(e) => give_up(&e),
+        };
+    }
     let shift = match content().and_then(|c| options.begin(Arc::new(c))) {
         Ok(shift) => shift,
         Err(e) => return give_up(&e),

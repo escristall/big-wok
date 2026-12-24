@@ -44,3 +44,7 @@ lto = "thin"
 codegen-units = 1
 panic = "abort"
 strip = "debuginfo"
+
+# The mixer runs for every sample, on the browser's only thread.
+[profile.wasm-release.package.wok-sound]
+opt-level = 3

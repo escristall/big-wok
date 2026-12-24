@@ -1,7 +1,9 @@
 //! The working day as the rest of the game sees it: the sim, what the cook makes of it, and
 //! everything that happened since the last frame.
 
-use crate::{capture::Tempo, input::Keys, options::Options, sound::Ears};
+#[cfg(any(debug_assertions, not(target_arch = "wasm32")))]
+use crate::options::Options;
+use crate::{capture::Tempo, input::Keys, sound::Ears};
 use bevy::prelude::*;
 use std::sync::Arc;
 use wok_content::Content;
@@ -87,8 +89,24 @@ impl Shift {
         if events.iter().any(|e| matches!(e, Event::BurnerLit { .. })) {
             self.caught = 0.0;
         }
+        self.note(&events);
         self.fresh.extend(events);
         self.mind.step(&self.sim);
+    }
+
+    /// For whoever reads the log, and for `scripts/web_smoke.cjs`.
+    fn note(&self, events: &[Event]) {
+        if !matches!(self.cook, Cook::Keys) {
+            return;
+        }
+        for event in events {
+            match event {
+                Event::BurnerLit { .. } => info!("the burner is lit"),
+                Event::Tossed { power, amount } => info!("tossed {amount:.1} at {power:.2}"),
+                Event::Paid { jiao } => info!("paid {jiao}"),
+                _ => {}
+            }
+        }
     }
 
     /// Tomorrow is like today, with other orders.
@@ -109,6 +127,8 @@ pub fn plugin(app: &mut App) {
             Update,
             pass_time.in_set(Order::Rules).after(crate::input::read),
         );
+    #[cfg(debug_assertions)]
+    app.add_systems(Update, tell_truth.after(Order::Rules));
     #[cfg(not(target_arch = "wasm32"))]
     app.add_systems(Update, (watch, keep_tape));
 }
@@ -136,6 +156,37 @@ fn pass_time(
         }
     }
     shift.senses = shift.mind.senses();
+}
+
+/// With `--debug`, what is really going on, for whoever works on the game. Never on screen.
+#[cfg(debug_assertions)]
+fn tell_truth(shift: Res<Shift>, options: Res<Options>, mut second: Local<i32>) {
+    let now = shift.seconds as i32;
+    if !options.debug || now == *second {
+        return;
+    }
+    *second = now;
+    let sim = &shift.sim;
+    let (wok, food) = (&sim.wok, &sim.wok.food);
+    println!(
+        "{:?} {:.0}  gas {:.2} lit {}  heat {:.2}  food {:.1} done {:.2} scorch {:.2} ash {:.2}  \
+         craving {:.2} {:?}  lips {:?}  hand {:?} {:?}  tickets {}",
+        sim.phase,
+        sim.time(),
+        sim.burner.gas,
+        sim.burner.lit,
+        wok.heat,
+        food.amount(),
+        food.done(),
+        food.scorch(),
+        food.ash,
+        sim.craving,
+        shift.mind.breaking(),
+        sim.lips,
+        sim.hand.errand,
+        sim.hand.holding,
+        sim.tickets.iter().filter(|t| !t.is_complete()).count(),
+    );
 }
 
 /// Saved content applies at once, to the same second of the same day.

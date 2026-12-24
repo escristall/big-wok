@@ -3,7 +3,7 @@
 use bevy::{
     asset::{RenderAssetUsages, embedded_asset},
     camera::{RenderTarget, visibility::RenderLayers},
-    core_pipeline::tonemapping::Tonemapping,
+    core_pipeline::tonemapping::{DebandDither, Tonemapping},
     image::{ImageAddressMode, ImageFilterMode, ImageSampler, ImageSamplerDescriptor},
     mesh::MeshVertexBufferLayoutRef,
     pbr::{MaterialPipeline, MaterialPipelineKey},
@@ -215,6 +215,7 @@ pub fn setup(
             ..default()
         }),
         Tonemapping::None,
+        DebandDither::Disabled,
         Msaa::Off,
         Transform::default(),
     ));
@@ -237,6 +238,7 @@ pub fn setup(
             ..default()
         },
         Tonemapping::None,
+        DebandDither::Disabled,
         Msaa::Off,
         RenderLayers::layer(SCREEN_LAYER),
     ));

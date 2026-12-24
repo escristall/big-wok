@@ -130,6 +130,10 @@ impl Paper {
     }
 
     pub fn write(&mut self, font: &FontRef, text: &str, x: f32, y: f32, size: f32, color: Rgb) {
+        debug_assert!(
+            !text.chars().any(|c| c.is_ascii_alphabetic()),
+            "everything in the kitchen is in Chinese"
+        );
         for (i, c) in text.chars().enumerate() {
             self.glyph(font, c, x + i as f32 * size, y, size, color);
         }

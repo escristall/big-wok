@@ -635,3 +635,107 @@ pub fn note_string(note: Note) -> &'static str {
         Note::Hurry => "note_hurry",
     }
 }
+
+/// The restaurant before anybody has come in: a closed shutter at night, with light under it.
+/// The browser demo shows it until it is clicked. `--shutter FILE` writes it down.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn shutter() -> Paper {
+    const W: i32 = 480;
+    const H: i32 = 270;
+    let (left, right, top, foot) = (70, 410, 26, 236);
+    let mut p = tiled_street(W, H);
+    for y in top..foot {
+        for x in left..right {
+            // Slats, each round, each with its own history.
+            let slat = (y - top) / 7;
+            let round = ((y - top) % 7) as f32 / 6.0;
+            let steel = 52.0 + 62.0 * (round * std::f32::consts::PI).sin();
+            let bent = noise(x as f32 / 40.0, slat as f32 * 0.7, 91, 20.0) * 22.0;
+            // One lamp over the street, up on the left.
+            let (dx, dy) = ((x - 150) as f32 / 210.0, (y - 40) as f32 / 190.0);
+            let lamp = 1.0 / (1.0 + 2.2 * (dx * dx + dy * dy));
+            let v = (steel + bent) * (0.16 + 0.95 * lamp);
+            let rgb = [v * 0.92, v * 1.0, v * 0.93].map(|c| c as u8);
+            p.dab(x, y, rgb, 1.0);
+        }
+    }
+    // Rust runs down from the box the shutter rolls into.
+    for y in top..foot {
+        for x in left..right {
+            let run = noise(x as f32 / 5.0, y as f32 / 60.0, 92, 100.0);
+            let low = (y - top) as f32 / (foot - top) as f32;
+            p.dab(x, y, [70, 38, 16], (run - 0.55).max(0.0) * (1.6 - low));
+        }
+    }
+    for y in top - 12..top {
+        for x in left - 8..right + 8 {
+            let v = 46 + (y - top + 12) as u8 * 2;
+            p.dab(x, y, [v, v, v - 6], 1.0);
+        }
+    }
+    // A hasp and a padlock that is open.
+    p.rect(226, foot - 26, 28, 9, [38, 38, 36]);
+    p.line(
+        Vec2::new(235.0, 226.0),
+        Vec2::new(235.0, 218.0),
+        2.5,
+        [120, 120, 112],
+    );
+    p.line(
+        Vec2::new(235.0, 218.0),
+        Vec2::new(244.0, 217.0),
+        2.5,
+        [120, 120, 112],
+    );
+    p.rect(231, 224, 15, 11, [132, 104, 40]);
+    p.rect(237, 228, 3, 4, [30, 22, 10]);
+    // It does not quite reach the ground.
+    p.rect(left, foot, right - left, 4, [255, 214, 130]);
+    for y in foot + 4..H {
+        for x in 0..W {
+            let across = ((x - W / 2) as f32 / 190.0).abs();
+            let away = (y - foot - 4) as f32 / 30.0;
+            let glow = (1.0 - away).max(0.0) * (1.15 - across * across).clamp(0.0, 1.0);
+            p.dab(x, y, [236, 160, 70], glow * 0.62);
+        }
+    }
+    p.grime(93, SOOT, 0.5);
+    dither(&mut p);
+    p
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn tiled_street(w: i32, h: i32) -> Paper {
+    let mut p = Paper::new(w as u32, h as u32, [16, 18, 20]);
+    for y in 0..h {
+        for x in 0..w {
+            let ground = y > 240;
+            let (tw, th) = if ground { (60, 12) } else { (12, 24) };
+            let joint = x % tw == 0 || y % th == 0;
+            let own = hash((x / tw) as u32, (y / th) as u32, 94);
+            let (dx, dy) = ((x - 60) as f32 / 170.0, (y - 30) as f32 / 170.0);
+            let lamp = 1.0 / (1.0 + 3.0 * (dx * dx + dy * dy));
+            let v = if joint { 22.0 } else { 74.0 + 26.0 * own } * (0.12 + lamp);
+            p.dab(x, y, [v * 0.86, v * 0.98, v * 0.84].map(|c| c as u8), 1.0);
+        }
+    }
+    p
+}
+
+/// Fewer colors, as in the kitchen.
+#[cfg(not(target_arch = "wasm32"))]
+fn dither(p: &mut Paper) {
+    const BAYER: [[f32; 4]; 4] = [
+        [0.0, 8.0, 2.0, 10.0],
+        [12.0, 4.0, 14.0, 6.0],
+        [3.0, 11.0, 1.0, 9.0],
+        [15.0, 7.0, 13.0, 5.0],
+    ];
+    for (i, px) in p.rgba.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+        let (x, y) = (i % p.w as usize, i / p.w as usize);
+        let nudge = (BAYER[y % 4][x % 4] / 16.0 - 0.47) * 8.0;
+        for c in &mut px[..3] {
+            *c = (((f32::from(*c) + nudge) / 8.0).round() * 8.0).clamp(0.0, 255.0) as u8;
+        }
+    }
+}
