@@ -9,7 +9,7 @@ very small restaurant in a Chinese city in the 1990s. Keep the wok going. Keep s
 There are no instructions in the game, on purpose. The keys are in
 [docs/controls.md](docs/controls.md), for people who would rather not find out.
 
-Linux needs `libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev`. Anyone changing the
+Linux needs `libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-0`. Anyone changing the
 game should start with [AGENTS.md](AGENTS.md).
 
 Fonts: Long Cang and Noto Sans SC, both under the SIL Open Font License (`assets/fonts/`).

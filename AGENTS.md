@@ -37,7 +37,7 @@ options go in the address: `?at=rush&craving=0.9`.
 In a debug build `--debug` prints the true state once a second, and saving a file in `content/`
 applies it to the same second of the same day.
 
-Linux packages: `libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev`, and for pictures
+Linux packages: `libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-0`, and for pictures
 without a GPU `mesa-vulkan-drivers`. No display is needed for them.
 
 ## Where things go

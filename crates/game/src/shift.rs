@@ -130,7 +130,7 @@ pub fn plugin(app: &mut App) {
     #[cfg(debug_assertions)]
     app.add_systems(Update, tell_truth.after(Order::Rules));
     #[cfg(not(target_arch = "wasm32"))]
-    app.add_systems(Update, (watch, keep_tape));
+    app.add_systems(Update, watch).add_systems(Last, keep_tape);
 }
 
 fn pass_time(
