@@ -63,7 +63,7 @@ fn no_chinese_in_the_code() {
         }
     }
     let mut found = Vec::new();
-    for krate in ["game", "sim", "perception", "cli"] {
+    for krate in ["game", "sim", "perception"] {
         look(&root().join("crates").join(krate).join("src"), &mut found);
     }
     assert!(

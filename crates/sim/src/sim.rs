@@ -640,17 +640,24 @@ impl Sim {
     /// Whatever the hand was doing, it now does this, with whatever consequences.
     fn begin(&mut self, errand: Errand) {
         use Errand as E;
-        let keeps = match (&self.hand.holding, errand) {
-            (Holding::Nothing, _) => true,
-            (
-                Holding::Cigarette(_),
-                E::ReturnCigarette | E::TapAsh | E::ThrowCigarette | E::Light | E::TakeCigarette,
-            ) => true,
-            (Holding::Ticket(_), E::TakeTicket | E::RaiseTicket | E::SpikeTicket) => true,
-            (Holding::Dish(_), E::PassPlate) => true,
-            (Holding::CleanPlate, E::TakePlate) => true,
-            _ => false,
-        };
+        let keeps = matches!(
+            (&self.hand.holding, errand),
+            (Holding::Nothing, _)
+                | (
+                    Holding::Cigarette(_),
+                    E::ReturnCigarette
+                        | E::TapAsh
+                        | E::ThrowCigarette
+                        | E::Light
+                        | E::TakeCigarette,
+                )
+                | (
+                    Holding::Ticket(_),
+                    E::TakeTicket | E::RaiseTicket | E::SpikeTicket
+                )
+                | (Holding::Dish(_), E::PassPlate)
+                | (Holding::CleanPlate, E::TakePlate)
+        );
         if !keeps {
             self.let_go();
         }
@@ -1128,8 +1135,7 @@ impl Sim {
             return;
         }
 
-        if self.coming.front().is_some_and(|c| c.at <= now) {
-            let mut ticket = self.coming.pop_front().expect("just seen").ticket;
+        if let Some(Coming { mut ticket, .. }) = self.coming.pop_front_if(|c| c.at <= now) {
             ticket.came = now;
             self.tickets.push(ticket);
             self.worker.at_hatch = self.worker.at_hatch.max(4.5);

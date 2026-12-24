@@ -72,7 +72,20 @@ fn vertex(v: Vertex) -> Corner {
 @fragment
 fn fragment(in: Corner) -> @location(0) vec4<f32> {
     let uv = mix(in.uv, in.warped.xy / in.warped.z, look.style.y);
-    let texel = textureSample(picture, picture_sampler, uv);
+    var texel = textureSample(picture, picture_sampler, uv);
+    if (look.style.y == 0.0) {
+        // Something to be read: look at every texel under this pixel, or thin strokes vanish.
+        let u = dpdx(uv) * 0.3;
+        let v = dpdy(uv) * 0.3;
+        var sum = texel;
+        for (var i = 0; i < 9; i++) {
+            if (i != 4) {
+                let at = uv + u * f32(i % 3 - 1) + v * f32(i / 3 - 1);
+                sum += textureSampleLevel(picture, picture_sampler, at, 0.0);
+            }
+        }
+        texel = sum / 9.0;
+    }
     let alpha = texel.a * look.tint.a;
     if (alpha < 0.05) {
         discard;

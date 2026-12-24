@@ -42,7 +42,6 @@ pub struct Psx {
     #[sampler(2)]
     pub picture: Handle<Image>,
     pub blend: AlphaMode,
-    pub two_sided: bool,
 }
 
 impl Psx {
@@ -57,13 +56,7 @@ impl Psx {
             look,
             picture,
             blend: AlphaMode::Opaque,
-            two_sided: false,
         }
-    }
-
-    pub fn tint(mut self, color: Color) -> Self {
-        self.look.tint = color.to_linear().to_vec4();
-        self
     }
 
     /// Gives its own light: 0 not at all, 1 regardless of any lamp.
@@ -74,7 +67,6 @@ impl Psx {
 
     pub fn blended(mut self, mode: AlphaMode) -> Self {
         self.blend = mode;
-        self.two_sided = true;
         self
     }
 
@@ -84,22 +76,10 @@ impl Psx {
         self
     }
 
-    pub fn both_sides(mut self) -> Self {
-        self.two_sided = true;
+    /// How far textures slide: 0 not at all, 1 like the machine this pretends to be.
+    pub fn warp(mut self, by: f32) -> Self {
+        self.look.style.y = by;
         self
-    }
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-pub struct PsxKey {
-    two_sided: bool,
-}
-
-impl From<&Psx> for PsxKey {
-    fn from(m: &Psx) -> Self {
-        Self {
-            two_sided: m.two_sided,
-        }
     }
 }
 
@@ -228,7 +208,7 @@ pub fn setup(
         },
         RenderTarget::Image(small.clone().into()),
         Projection::Perspective(PerspectiveProjection {
-            fov: 62f32.to_radians(),
+            fov: 68f32.to_radians(),
             aspect_ratio: SMALL.x as f32 / SMALL.y as f32,
             near: 0.03,
             far: 40.0,
@@ -271,7 +251,7 @@ fn fit(camera: Single<&Camera, With<Projector>>, mut sheet: Single<&mut Transfor
 }
 
 fn light(lamps: Res<Lamps>, lens: Res<Lens>, mut materials: ResMut<Assets<Psx>>) {
-    for (_, mut m) in materials.iter_mut() {
+    for (_, m) in materials.iter_mut() {
         let look = &mut m.look;
         look.motion.z = lens.seconds;
         look.ambient = lamps.ambient.extend(0.0);

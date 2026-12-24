@@ -1,38 +1,74 @@
+//! The view of the kitchen. Turns input into intents, and the state of the sim into light and
+//! noise. No rules live here: if it matters how long an egg has been in the wok, it is in
+//! `wok-sim`.
+
+mod body;
+mod canvas;
 mod capture;
+mod clay;
 mod ink;
+mod input;
+mod layout;
 mod options;
+mod paint;
+mod people;
 mod psx;
+mod room;
+mod shift;
+mod stage;
+mod stove;
+mod tickets;
+
 use bevy::prelude::*;
+use options::Options;
+use std::sync::Arc;
+use wok_content::Content;
+
 fn main() -> AppExit {
-    let options = options::Options::read();
+    let options = match Options::read() {
+        Ok(options) => options,
+        Err(e) => return give_up(&e),
+    };
+    let shift = match content().and_then(|c| options.begin(Arc::new(c))) {
+        Ok(shift) => shift,
+        Err(e) => return give_up(&e),
+    };
     let mut app = App::new();
-    capture::add_default_plugins(&mut app, &options);
+    capture::add_default_plugins(&mut app, &options, shift.sim.content().text("window_title"));
     app.insert_resource(options)
-        .add_plugins((psx::plugin, capture::plugin))
-        .add_systems(Startup, proof.after(psx::setup))
+        .insert_resource(shift)
+        .add_plugins((
+            psx::plugin,
+            capture::plugin,
+            input::plugin,
+            shift::plugin,
+            canvas::plugin,
+            room::plugin,
+            stage::plugin,
+            stove::plugin,
+            body::plugin,
+            people::plugin,
+            tickets::plugin,
+        ))
         .run()
 }
-fn proof(
-    mut c: Commands,
-    mut m: ResMut<Assets<Mesh>>,
-    mut mt: ResMut<Assets<psx::Psx>>,
-    mut im: ResMut<Assets<Image>>,
-    mut l: ResMut<psx::Lamps>,
-    mut h: Single<&mut Transform, With<psx::Head>>,
-) {
-    let pens = ink::Pens::new();
-    let mut p = ink::Paper::new(256, 64, [230, 225, 200]);
-    p.write(&pens.hand, "番茄炒蛋", 8.0, 2.0, 60.0, [20, 30, 120]);
-    let i = im.add(p.image());
-    let mut cube: Mesh = Cuboid::new(1.0, 0.25, 1.0).into();
-    let n = cube.count_vertices();
-    cube.insert_attribute(Mesh::ATTRIBUTE_COLOR, vec![[1.0f32; 4]; n]);
-    c.spawn((
-        Mesh3d(m.add(cube)),
-        MeshMaterial3d(mt.add(psx::Psx::new(i))),
-        Transform::from_rotation(Quat::from_rotation_y(0.4)),
-    ));
-    l.ambient = Vec3::splat(0.1);
-    l.lamps[0] = (Vec3::new(1.0, 1.5, 1.5), 0.5, Vec3::new(2.0, 1.7, 1.2), 0.0);
-    **h = Transform::from_xyz(0.0, 0.5, 1.4).looking_at(Vec3::ZERO, Vec3::Y);
+
+/// The files beside a development build, or what was built in.
+fn content() -> Result<Content, String> {
+    #[cfg(not(target_arch = "wasm32"))]
+    if cfg!(debug_assertions) && std::path::Path::new("content").is_dir() {
+        return Content::from_dir(std::path::Path::new("content"));
+    }
+    Ok(Content::bundled())
+}
+
+fn give_up(problem: &str) -> AppExit {
+    // The logger is not running yet, and in a browser panicking is the only way to be heard.
+    #[cfg(target_arch = "wasm32")]
+    panic!("{problem}");
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        eprintln!("{problem}");
+        AppExit::error()
+    }
 }

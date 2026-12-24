@@ -27,11 +27,10 @@ const PATIENCE: Duration = Duration::from_secs(240);
 /// Seconds of the day that pass in each frame while running up to the moment.
 const STEP: f32 = 0.04;
 
-pub fn add_default_plugins(app: &mut App, options: &Options) {
+pub fn add_default_plugins(app: &mut App, options: &Options, title: &str) {
     let headless = options.screenshot.is_some();
     let window = Window {
-        // Seen in a title bar, so it is the name of the restaurant and nothing else.
-        title: "大锅".into(),
+        title: title.into(),
         canvas: Some("#game".into()),
         fit_canvas_to_parent: true,
         ..default()

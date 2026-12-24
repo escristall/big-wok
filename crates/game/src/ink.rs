@@ -13,7 +13,8 @@ pub struct Paper {
     pub rgba: Vec<u8>,
 }
 
-/// Handwriting for tickets and notes, print for signs.
+/// Handwriting for tickets, print for everything else.
+#[derive(Resource)]
 pub struct Pens {
     pub hand: FontRef<'static>,
     pub print: FontRef<'static>,
@@ -54,12 +55,6 @@ impl Paper {
     fn at(&self, x: i32, y: i32) -> Option<usize> {
         (x >= 0 && y >= 0 && x < self.w as i32 && y < self.h as i32)
             .then(|| ((y as u32 * self.w + x as u32) * 4) as usize)
-    }
-
-    pub fn get(&self, x: i32, y: i32) -> Rgb {
-        self.at(x, y).map_or([0; 3], |i| {
-            [self.rgba[i], self.rgba[i + 1], self.rgba[i + 2]]
-        })
     }
 
     /// Lays a color over a texel. `cover` runs from 0 to 1.
@@ -137,21 +132,6 @@ impl Paper {
     pub fn write(&mut self, font: &FontRef, text: &str, x: f32, y: f32, size: f32, color: Rgb) {
         for (i, c) in text.chars().enumerate() {
             self.glyph(font, c, x + i as f32 * size, y, size, color);
-        }
-    }
-
-    /// Top to bottom, as on a door or a shop sign.
-    pub fn write_down(
-        &mut self,
-        font: &FontRef,
-        text: &str,
-        x: f32,
-        y: f32,
-        size: f32,
-        color: Rgb,
-    ) {
-        for (i, c) in text.chars().enumerate() {
-            self.glyph(font, c, x, y + i as f32 * size, size, color);
         }
     }
 
