@@ -1,0 +1,45 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+wok-content = { path = "crates/content" }
+wok-sim = { path = "crates/sim" }
+wok-perception = { path = "crates/perception" }
+serde = { version = "1", features = ["derive"] }
+ron = "0.12"
+ab_glyph = "0.2"
+# Exact pin: Bevy breaks its API every release. See AGENTS.md before changing.
+bevy = { version = "=0.20.1", default-features = false }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+# Dependencies are rebuilt rarely; optimise them so debug builds run at a usable speed.
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[profile.release]
+debug = false
+
+# Size-optimised profile for the browser demo.
+[profile.wasm-release]
+inherits = "release"
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"

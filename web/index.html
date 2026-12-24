@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大锅</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #frame { width: 100vw; height: 100vh; }
+  canvas { display: block; outline: none; }
+  #shutter {
+    position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: contain;
+    image-rendering: pixelated; cursor: pointer; background: #000;
+    transition: transform 1.1s cubic-bezier(.5, 0, .8, .4);
+  }
+  #shutter.up { transform: translateY(-100%); }
+</style>
+</head>
+<body>
+<div id="frame"><canvas id="game" tabindex="0"></canvas></div>
+<img id="shutter" src="shutter.png" alt="">
+<script type="module">
+  import init from "./game.js";
+  // Fetched straight away, started by the click: browsers allow sound only after one.
+  const kitchen = WebAssembly.compileStreaming(fetch("game_bg.wasm"));
+  const shutter = document.getElementById("shutter");
+  const canvas = document.getElementById("game");
+  shutter.addEventListener("click", async () => {
+    // Asked for here as well, because the browser wants the click itself.
+    canvas.requestPointerLock?.()?.catch?.(() => {});
+    const module = await kitchen;
+    try {
+      await init({ module_or_path: module });
+    } catch (e) {
+      // winit leaves the event loop by throwing; that one is not an error.
+      if (!String(e).includes("Using exceptions for control flow")) throw e;
+    }
+    canvas.focus();
+    shutter.classList.add("up");
+    setTimeout(() => shutter.remove(), 1200);
+  }, { once: true });
+</script>
+</body>
+</html>

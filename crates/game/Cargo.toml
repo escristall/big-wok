@@ -1,0 +1,38 @@
+[package]
+name = "game"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+wok-content.workspace = true
+wok-sim.workspace = true
+wok-perception.workspace = true
+ron.workspace = true
+ab_glyph.workspace = true
+# Only the parts we use: no UI, no glTF, no text, no animation graphs.
+bevy = { workspace = true, features = [
+    "async_executor",
+    "bevy_asset",
+    "bevy_audio",
+    "bevy_core_pipeline",
+    "bevy_log",
+    "bevy_pbr",
+    "bevy_sprite_render",
+    "bevy_winit",
+    "png",
+    "std",
+    "vorbis",
+    "wav",
+] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+bevy = { workspace = true, features = ["multi_threaded", "wayland", "x11"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+bevy = { workspace = true, features = ["web", "webgl2"] }
+wasm-bindgen = "=0.2.130"
+web-sys = { version = "0.3", features = ["Location", "Window"] }
+
+[lints]
+workspace = true
