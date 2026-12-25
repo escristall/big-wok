@@ -18,9 +18,12 @@ use wok_sim::{CATCHES, CLOSING, DOOR_OPENS, Phase, Place, SWITCH, WALK_IN};
 const STANCE: Vec2 = Vec2::new(-0.1, -0.55);
 /// The cigarette goes from the lips to the burner.
 const REACHES: f32 = 6.6;
+/// Finger and thumb have closed on it.
+const TAKES: f32 = REACHES + 0.15;
 const HOLDS: f32 = 8.0;
 /// And back, once the burner has caught.
-const GOES_BACK: f32 = CATCHES + 0.3;
+const GOES_BACK: f32 = CATCHES + 0.2;
+const GIVES: f32 = WALK_IN - 0.08;
 
 /// How far the head goes down to the burner.
 const STOOP: Vec3 = Vec3::new(0.02, -0.3, -0.06);
@@ -188,19 +191,17 @@ pub fn scripted_hand(shift: &Shift) -> Option<Vec3> {
     let head = head(shift);
     let body = body(shift);
     let side = body.transform_point(Vec3::new(-0.3, 0.72, -0.1));
-    let lips = layout::hand(Place::Lips, &head);
+    let lips = crate::body::goes_to(shift, Place::Lips);
     let flame = layout::hand(Place::Flame, &head);
     if again(shift).is_some() {
         return Some(side);
     }
     match shift.sim.phase {
         Phase::WalkIn => {
-            let to_lips = between(t, REACHES - 0.6, REACHES);
-            let to_flame = between(t, REACHES + 0.15, HOLDS);
-            let shake = 0.002 * (t * 9.0).sin() * to_flame;
-            let back = between(t, GOES_BACK, WALK_IN - 0.05);
-            let there = side.lerp(lips, to_lips).lerp(flame, to_flame);
-            Some(there.lerp(lips, back) + Vec3::X * shake * (1.0 - back))
+            let to_lips = between(t, REACHES - 0.7, REACHES);
+            let out = ease(carried(t));
+            let shake = 0.002 * (t * 9.0).sin() * out;
+            Some(side.lerp(lips, to_lips).lerp(flame, out) + Vec3::X * shake)
         }
         Phase::Work if t < 0.4 && shift.sim.hand.is_idle() => {
             Some(lips.lerp(layout::hand(Place::Rest, &head), ease(t / 0.4)))
@@ -215,10 +216,27 @@ pub fn scripted_hand(shift: &Shift) -> Option<Vec3> {
     }
 }
 
-/// Whether that hand holds the cigarette that the sim still has between the lips.
-pub fn scripted_cigarette(shift: &Shift) -> bool {
+/// How far that hand has carried the cigarette: 0 at the lips, 1 at the burner.
+fn carried(t: f32) -> f32 {
+    let out = ((t - TAKES) / (HOLDS - TAKES)).clamp(0.0, 1.0);
+    let back = ((t - GOES_BACK) / (GIVES - GOES_BACK)).clamp(0.0, 1.0);
+    out - back
+}
+
+/// The same, while that hand holds the cigarette that the sim still has between the lips.
+pub fn scripted_cigarette(shift: &Shift) -> Option<f32> {
     let t = shift.sim.time();
-    shift.sim.phase == Phase::WalkIn && t > REACHES + 0.1 && t < WALK_IN - 0.04
+    (shift.sim.phase == Phase::WalkIn && t > TAKES && t < GIVES).then(|| carried(t))
+}
+
+/// Finger and thumb are together a little longer than that.
+pub fn scripted_pinch(shift: &Shift) -> bool {
+    let t = shift.sim.time();
+    match shift.sim.phase {
+        Phase::WalkIn => t > REACHES - 0.35,
+        Phase::Work => t < 0.12 && shift.sim.hand.is_idle(),
+        _ => false,
+    }
 }
 
 fn move_head(shift: Res<Shift>, look: Res<Look>, mut camera: Single<&mut Transform, With<Head>>) {

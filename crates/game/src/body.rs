@@ -17,11 +17,17 @@ const LEFT_SHOULDER: Vec3 = Vec3::new(-0.27, 1.27, 0.12);
 /// Between the lips, seen from the head.
 const LIPS: Vec3 = Vec3::new(0.012, -0.082, -0.115);
 
+/// Which way it points from there, and how far along it fingers close.
+const FROM_LIPS: Vec3 = Vec3::new(0.05, -0.05, -1.0);
+const HELD_AT: f32 = 0.027;
+
 /// Where the hands really are this frame. Other things are held in them.
 #[derive(Resource, Default)]
 pub struct Hands {
     pub left: Vec3,
     pub right: Vec3,
+    /// Between finger and thumb of the left.
+    pub pinch: Vec3,
 }
 
 pub fn plugin(app: &mut App) {
@@ -34,14 +40,76 @@ fn head(shift: &Shift) -> Transform {
     crate::stage::head(shift)
 }
 
+/// Where the palm has to be for the hand to be at a place.
+pub fn goes_to(shift: &Shift, place: Place) -> Vec3 {
+    let head = head(shift);
+    let near = layout::hand(place, &head);
+    if place != Place::Lips {
+        return near;
+    }
+    // Finger and thumb close exactly where the cigarette is. The arm's angle depends on where
+    // the palm is and the other way around, so feel for it.
+    let there = head.transform_point(LIPS) + head.rotation * FROM_LIPS.normalize() * HELD_AT;
+    (0..4).fold(near, |palm, _| {
+        there - (pinch(palm, forearm(shift, palm).1) - palm)
+    })
+}
+
+/// The left elbow, and which way the forearm points.
+fn forearm(shift: &Shift, palm: Vec3) -> (Vec3, Vec3) {
+    let away = crate::stage::body(shift);
+    let shoulder = away.transform_point(LEFT_SHOULDER);
+    let toward = away.rotation * Vec3::new(-0.7, -0.8, 0.1);
+    let bend = elbow(shoulder, palm, 0.33, 0.33, toward);
+    (bend, (palm - bend).normalize_or(Vec3::NEG_Z))
+}
+
+/// Toward the thumb, and out of the palm.
+fn across(reach: Vec3) -> (Vec3, Vec3) {
+    let side = reach.cross(Vec3::Y).normalize_or(Vec3::X);
+    (side, reach.cross(side).normalize_or(Vec3::NEG_Y))
+}
+
+/// Where the tips of finger and thumb meet.
+fn pinch(palm: Vec3, reach: Vec3) -> Vec3 {
+    let (side, down) = across(reach);
+    palm + reach * 0.07 + side * 0.022 + down * 0.018
+}
+
+/// Whether finger and thumb are ready for a cigarette, or have one.
+fn is_pinching(shift: &Shift) -> bool {
+    let hand = &shift.sim.hand;
+    crate::stage::scripted_pinch(shift)
+        || matches!(hand.holding, Holding::Cigarette(_))
+        || (hand.holding == Holding::Nothing && hand.to == Place::Lips)
+}
+
+/// Which way a held cigarette points on the way from place to place.
+fn points(shift: &Shift, at: Vec3, lips: Vec3) -> Vec3 {
+    let toward = |place| match place {
+        Place::Lips => lips,
+        Place::Flame => (layout::BURNER + Vec3::Y * 0.02 - at).normalize_or(Vec3::X),
+        _ => Vec3::new(0.35, 0.15, -1.0).normalize(),
+    };
+    let (from, to, t) = match crate::stage::scripted_cigarette(shift) {
+        Some(out) => (Place::Lips, Place::Flame, out),
+        None => (
+            shift.sim.hand.from,
+            shift.sim.hand.to,
+            shift.sim.hand.travel,
+        ),
+    };
+    let t = t * t * (3.0 - 2.0 * t);
+    toward(from).lerp(toward(to), t).normalize_or(lips)
+}
+
 /// The left palm, on its way from one place to the next.
 pub fn palm(shift: &Shift) -> Vec3 {
     if let Some(at) = crate::stage::scripted_hand(shift) {
         return at;
     }
     let hand = &shift.sim.hand;
-    let head = head(shift);
-    let (a, b) = (layout::hand(hand.from, &head), layout::hand(hand.to, &head));
+    let (a, b) = (goes_to(shift, hand.from), goes_to(shift, hand.to));
     let t = hand.travel;
     let t = t * t * (3.0 - 2.0 * t);
     let mut at = a.lerp(b, t);
@@ -143,14 +211,7 @@ fn arms(mut canvas: ResMut<Canvas>, mut hands: ResMut<Hands>, shift: Res<Shift>)
     // The left arm does everything else.
     let palm = palm(&shift);
     let shoulder = away.transform_point(LEFT_SHOULDER);
-    let bend = elbow(
-        shoulder,
-        palm,
-        0.33,
-        0.33,
-        away.rotation * Vec3::new(-0.7, -0.8, 0.1),
-    );
-    let reach = (palm - bend).normalize_or(Vec3::NEG_Z);
+    let (bend, reach) = forearm(&shift, palm);
     let wrist = palm - reach * 0.055;
     canvas.of(Stuff::Skin).limb(
         &[
@@ -172,7 +233,14 @@ fn arms(mut canvas: ResMut<Canvas>, mut hands: ResMut<Hands>, shift: Res<Shift>)
         8,
     );
     let closed = !matches!(sim.hand.holding, Holding::Nothing) || sim.hand.errand.is_some();
-    fingers(canvas.of(Stuff::Skin), palm, reach, closed);
+    fingers(
+        canvas.of(Stuff::Skin),
+        palm,
+        reach,
+        closed,
+        is_pinching(&shift),
+    );
+    hands.pinch = pinch(palm, reach);
     hands.left = palm;
     hands.right = grip;
 }
@@ -245,9 +313,9 @@ fn fist(clay: &mut Clay, at: Vec3, reach: Vec3, handle: Vec3, big: f32) {
     );
 }
 
-fn fingers(clay: &mut Clay, palm: Vec3, reach: Vec3, closed: bool) {
-    let side = reach.cross(Vec3::Y).normalize_or(Vec3::X);
-    let down = side.cross(reach).normalize_or(Vec3::Y) * -1.0;
+fn fingers(clay: &mut Clay, palm: Vec3, reach: Vec3, closed: bool, pinching: bool) {
+    let (side, down) = across(reach);
+    let tip = pinch(palm, reach);
     clay.home();
     clay.limb(
         &[
@@ -257,9 +325,24 @@ fn fingers(clay: &mut Clay, palm: Vec3, reach: Vec3, closed: bool) {
         ],
         7,
     );
-    let curl = if closed { 0.75 } else { 0.25 };
+    let curl = if closed || pinching { 0.75 } else { 0.25 };
     for i in 0..4 {
         let root = palm + reach * 0.022 + side * (i as f32 - 1.5) * 0.0155;
+        if pinching && i == 3 {
+            // The forefinger comes down on the cigarette, and the thumb comes up under it.
+            let end = tip - down * 0.009;
+            let knuckle = root.lerp(end, 0.55) - down * 0.012;
+            clay.limb(
+                &[
+                    (root, 0.0088, 0.0088),
+                    (knuckle, 0.0084, 0.0082),
+                    (end, 0.0068, 0.006),
+                    (end + reach * 0.005, 0.003, 0.003),
+                ],
+                5,
+            );
+            continue;
+        }
         let long = [0.9, 1.0, 1.05, 0.88][i];
         let a = root + (reach * (1.0 - curl * 0.35) + down * curl * 0.5) * 0.03 * long;
         let b = a + (reach * (1.0 - curl) + down * curl) * 0.026 * long;
@@ -274,7 +357,11 @@ fn fingers(clay: &mut Clay, palm: Vec3, reach: Vec3, closed: bool) {
         );
     }
     let root = palm + side * 0.03 - reach * 0.012;
-    let tip = palm + side * (0.034 - 0.02 * curl) + reach * 0.03 + down * 0.026 * curl;
+    let tip = if pinching {
+        tip + down * 0.01
+    } else {
+        palm + side * (0.034 - 0.02 * curl) + reach * 0.03 + down * 0.026 * curl
+    };
     clay.limb(
         &[
             (root, 0.0105, 0.0105),
@@ -349,12 +436,12 @@ fn smoking(
     let sim = &shift.sim;
     let content = sim.content().clone();
     let mut tips = Vec::new();
-    let scripted = crate::stage::scripted_cigarette(&shift);
+    let scripted = crate::stage::scripted_cigarette(&shift).is_some();
     if let Some(c) = &sim.lips
         && !scripted
     {
         let at = real.transform_point(LIPS) + tremble(&shift, 2.0) * 0.2;
-        let along = real.rotation * Vec3::new(0.05, -0.05 + 0.1 * sim.drag, -1.0).normalize();
+        let along = real.rotation * (FROM_LIPS + Vec3::Y * 0.1 * sim.drag).normalize();
         let tip = cigarette(&mut canvas, c, at, along, sim.drag, 1.0);
         if c.lit {
             tips.push(tip);
@@ -363,22 +450,16 @@ fn smoking(
 
     // What the hand holds.
     let palm = hands.left;
-    let reach = match sim.hand.to {
-        _ if scripted => layout::BURNER - palm,
-        Place::Lips => real.rotation * Vec3::new(0.35, 0.0, -1.0),
-        Place::Flame => layout::BURNER - palm,
-        _ => Vec3::new(0.35, 0.15, -1.0),
-    }
-    .normalize_or(Vec3::NEG_Z);
-    let at = palm + Vec3::new(0.0, 0.01, -0.02) + reach * 0.02;
+    let along = points(&shift, hands.pinch, real.rotation * FROM_LIPS.normalize());
+    let at = hands.pinch - along * HELD_AT;
     match &sim.hand.holding {
         _ if scripted => {
             if let Some(c) = &sim.lips {
-                tips.push(cigarette(&mut canvas, c, at, reach, 0.4, 1.15));
+                tips.push(cigarette(&mut canvas, c, at, along, 0.4, 1.0));
             }
         }
         Holding::Cigarette(c) => {
-            let tip = cigarette(&mut canvas, c, at, reach, 0.0, 1.15);
+            let tip = cigarette(&mut canvas, c, at, along, 0.0, 1.0);
             if c.lit {
                 tips.push(tip);
             }
