@@ -1,10 +1,14 @@
 # Controls
 
-Not shown in the game or on the demo page. Keys are physical positions, named here as on a US
+Shown nowhere but in the books on the coffee table, `content/books.ron`: change both together. Keys are physical positions, named here as on a US
 keyboard, so the clusters stay together on any layout.
 
-**Mouse:** turns the head, and nothing else. In the browser, click to give it the mouse and press
+**Mouse:** at work it turns the head, and nothing else. In the browser, click to give it the mouse and press
 Escape to get it back. In the native game Escape quits.
+
+**On the couch, the night before:** look at something and click. A book opens, the right page goes on,
+the left page goes back, a click beside the book puts it down, and the cord of the lamp ends the
+evening. The three books hold everything below.
 
 **Space:** drag on the cigarette between the lips. The longer it is held, the harder the drag.
 Hard drags shake the ash loose, and too much smoke at once makes you cough.

@@ -54,6 +54,9 @@ const DRAG: KeyCode = KeyCode::Space;
 #[derive(Resource, Default)]
 pub struct Keys {
     pub gaze: Gaze,
+    /// The mouse button went down since somebody last asked. Only the night before has a use for it:
+    /// the hand does the obvious thing with whatever is being looked at.
+    pub click: bool,
     /// Which left-hand key is down, and what it asks for.
     left: Option<(KeyCode, Errand)>,
     new_errand: bool,
@@ -129,13 +132,19 @@ pub fn read(
     keyboard: Option<Res<ButtonInput<KeyCode>>>,
     mouse: Option<Res<AccumulatedMouseMotion>>,
     cursor: Option<Single<&CursorOptions, With<PrimaryWindow>>>,
+    buttons: Option<Res<ButtonInput<MouseButton>>>,
     mut keys: ResMut<Keys>,
+    mut held: Local<bool>,
     _: Res<Tempo>,
 ) {
     let (Some(keyboard), Some(mouse)) = (keyboard, mouse) else {
         return;
     };
-    if cursor.is_some_and(|c| c.grab_mode != CursorGrabMode::None) {
+    let grabbed = cursor.is_some_and(|c| c.grab_mode != CursorGrabMode::None);
+    // The click that gives the mouse back to the game is not also meant for the hand.
+    keys.click |= *held && buttons.is_some_and(|b| b.just_pressed(MouseButton::Left));
+    *held = grabbed;
+    if grabbed {
         let by = mouse.delta * 0.0022;
         keys.gaze.yaw = (keys.gaze.yaw + by.x).clamp(-TURN, TURN);
         keys.gaze.pitch = (keys.gaze.pitch - by.y).clamp(DOWN, UP);
@@ -187,5 +196,63 @@ fn grab(
         *started = true;
         cursor.grab_mode = CursorGrabMode::Locked;
         cursor.visible = false;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeMap;
+    use wok_content::{Content, Look};
+
+    /// The books are the only way to learn the keys, so they have to be right.
+    #[test]
+    fn the_books_know_every_key() {
+        let others = [
+            (PUSH, "Push"),
+            (PULL, "Pull"),
+            (TOSS, "Toss"),
+            (TILT, "Tilt"),
+            (LIFT, "Lift"),
+            (SWIRL, "Swirl"),
+            (MORE_GAS, "MoreGas"),
+            (LESS_GAS, "LessGas"),
+            (DRAG, "Drag"),
+        ];
+        let cap = |key: KeyCode| match key {
+            KeyCode::Space => " ".to_owned(),
+            KeyCode::Semicolon => ";".to_owned(),
+            other => {
+                let name = format!("{other:?}");
+                name.trim_start_matches("Key")
+                    .trim_start_matches("Digit")
+                    .to_owned()
+            }
+        };
+        let real: BTreeMap<String, String> = others
+            .into_iter()
+            .map(|(k, does)| (cap(k), does.to_owned()))
+            .chain(ERRANDS.iter().map(|(k, e)| (cap(*k), format!("{e:?}"))))
+            .collect();
+        let content = Content::bundled();
+        let printed = |look: Look| -> Vec<(String, String)> {
+            content.books[content.book(look)]
+                .pages
+                .iter()
+                .flatten()
+                .flat_map(|item| item.keys())
+                .map(|(k, does)| (k.to_owned(), does.to_owned()))
+                .collect()
+        };
+        let (cooking, paper) = (printed(Look::Cookbook), printed(Look::Newspaper));
+        assert!(printed(Look::Primer).is_empty(), "the primer has no keys");
+        assert_eq!(cooking.len() + paper.len(), real.len(), "each key once");
+        let all: BTreeMap<_, _> = cooking.iter().chain(&paper).cloned().collect();
+        assert_eq!(all, real);
+        // The cookbook says nothing about smoking, and the paper nothing about cooking.
+        let smoking =
+            |does: &str| does.contains("Cigarette") || matches!(does, "Drag" | "Light" | "TapAsh");
+        assert!(cooking.iter().all(|(_, does)| !smoking(does)));
+        assert!(paper.iter().all(|(_, does)| smoking(does)));
     }
 }

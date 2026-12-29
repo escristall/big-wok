@@ -13,6 +13,7 @@ before pushing, and `scripts/check.sh --all` after touching `crates/game` or `cr
 | To | Run |
 |---|---|
 | Play | `cargo run -p game` |
+| Play, but skip the evening | `cargo run -p game -- --at work --cook keys` |
 | Every check | `scripts/check.sh`, or `--all` for pictures and the browser too |
 | Lint | `cargo clippy --workspace --all-targets -- -D warnings` |
 | Test everything | `cargo test --workspace` |
@@ -56,7 +57,9 @@ without a GPU `mesa-vulkan-drivers`. No display is needed for them.
 - `game/src/stage.rs` owns the head: scripted while walking, otherwise the player's. Effects bend
   the picture or the hands, never the camera.
 - Whatever draws or makes a sound asks `perception` what things seem to be.
-- `layout.rs` has every position. `canvas.rs` is rebuilt each frame and holds what moves.
+- `evening.rs` is the night before, `flat.rs` its room, `books.rs` sets the pages of
+  `content/books.ron`. Without `--at` or a cook, the game begins there.
+- `layout.rs` has every position in the kitchen. `canvas.rs` is rebuilt each frame and holds what moves.
 
 ## Chinese
 
@@ -67,7 +70,12 @@ and intended meaning, place and how sure we are. After changing one:
 2. New characters: `scripts/fonts.sh DIR`. New spoken lines: `scripts/speech.py`. Both say at the
    top what to download. The tests fail until this is done.
 
-No Chinese in the code, no English in the game.
+No Chinese in the code, and no English in the game except in the primer (`content/books.ron`).
+What the cookbook and the paper instruct may only use words that the primer teaches: `validate`
+says which are missing.
+
+**Ellie plays blind.** Never put controls, or readable pages of the books, into a message, a pull
+request or a picture for them.
 
 ## Bevy 0.20 surprises
 

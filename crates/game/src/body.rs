@@ -3,7 +3,7 @@
 use crate::{
     canvas::{Canvas, Painting, Stuff},
     clay::{Clay, blend, rgb},
-    layout,
+    evening, layout,
     psx::Head,
     shift::Shift,
     stove::{self, Mess},
@@ -31,8 +31,13 @@ pub struct Hands {
 }
 
 pub fn plugin(app: &mut App) {
-    app.init_resource::<Hands>()
-        .add_systems(Update, (arms, smoking).chain().in_set(Painting::Paint));
+    app.init_resource::<Hands>().add_systems(
+        Update,
+        (arms, smoking)
+            .chain()
+            .in_set(Painting::Paint)
+            .run_if(not(evening::is_on)),
+    );
 }
 
 /// The head without its tremor, for hands that go to the face.
@@ -137,7 +142,7 @@ fn tremble(shift: &Shift, which: f32) -> Vec3 {
 }
 
 /// Where the elbow goes, for an upper and a lower arm of these lengths.
-fn elbow(shoulder: Vec3, hand: Vec3, upper: f32, lower: f32, toward: Vec3) -> Vec3 {
+pub fn elbow(shoulder: Vec3, hand: Vec3, upper: f32, lower: f32, toward: Vec3) -> Vec3 {
     let to = hand - shoulder;
     let d = to.length().clamp(0.05, (upper + lower) * 0.995);
     let along = to.normalize_or(Vec3::NEG_Z);
@@ -159,19 +164,42 @@ fn arms(mut canvas: ResMut<Canvas>, mut hands: ResMut<Hands>, shift: Res<Shift>)
         away.transform_point(Vec3::new(0.42, 0.78, -0.08))
     } + tremble(&shift, 0.0) * 0.5;
     let shoulder = away.transform_point(RIGHT_SHOULDER);
-    let bend = elbow(
-        shoulder,
-        grip,
-        0.36,
-        0.36,
-        away.rotation * Vec3::new(1.0, 0.1, 0.35),
-    );
     let strain = sim
         .wok
         .toss
         .map_or(0.0, |t| (1.0 - t.time / t.length) * t.power.min(1.0))
         + 0.25 * crate::stage::lift(&shift)
         + 0.3 * sim.wok.swirl;
+    let handle = if crate::stage::at_stove(&shift) {
+        wok.rotation * Vec3::new(0.96, 0.1, 0.26).normalize()
+    } else {
+        away.rotation * Vec3::NEG_Z
+    };
+    let toward = away.rotation * Vec3::new(1.0, 0.1, 0.35);
+    right_arm(&mut canvas, (shoulder, grip), toward, handle, strain);
+
+    // The left arm does everything else.
+    let palm = palm(&shift);
+    let shoulder = away.transform_point(LEFT_SHOULDER);
+    let (bend, reach) = forearm(&shift, palm);
+    let closed = !matches!(sim.hand.holding, Holding::Nothing) || sim.hand.errand.is_some();
+    let pinching = is_pinching(&shift);
+    left_arm(&mut canvas, (shoulder, bend, palm), closed, pinching);
+    hands.pinch = pinch(palm, reach);
+    hands.left = palm;
+    hands.right = grip;
+}
+
+/// The big one, from shoulder to grip. `toward` is where the elbow goes, `handle` what the fist
+/// is around.
+pub fn right_arm(
+    canvas: &mut Canvas,
+    (shoulder, grip): (Vec3, Vec3),
+    toward: Vec3,
+    handle: Vec3,
+    strain: f32,
+) {
+    let bend = elbow(shoulder, grip, 0.36, 0.36, toward);
     let big = 1.0 + 0.13 * strain;
     let (up, low) = (|t: f32| shoulder.lerp(bend, t), |t: f32| bend.lerp(grip, t));
     let belly = (grip - shoulder)
@@ -195,11 +223,6 @@ fn arms(mut canvas: ResMut<Canvas>, mut hands: ResMut<Hands>, shift: Res<Shift>)
         ],
         12,
     );
-    let handle = if crate::stage::at_stove(&shift) {
-        wok.rotation * Vec3::new(0.96, 0.1, 0.26).normalize()
-    } else {
-        away.rotation * Vec3::NEG_Z
-    };
     fist(
         canvas.of(Stuff::Skin),
         grip,
@@ -207,11 +230,16 @@ fn arms(mut canvas: ResMut<Canvas>, mut hands: ResMut<Hands>, shift: Res<Shift>)
         handle,
         1.75,
     );
+}
 
-    // The left arm does everything else.
-    let palm = palm(&shift);
-    let shoulder = away.transform_point(LEFT_SHOULDER);
-    let (bend, reach) = forearm(&shift, palm);
+/// The ordinary one: shoulder, elbow and palm.
+pub fn left_arm(
+    canvas: &mut Canvas,
+    (shoulder, bend, palm): (Vec3, Vec3, Vec3),
+    closed: bool,
+    pinching: bool,
+) {
+    let reach = (palm - bend).normalize_or(Vec3::NEG_Z);
     let wrist = palm - reach * 0.055;
     canvas.of(Stuff::Skin).limb(
         &[
@@ -232,17 +260,7 @@ fn arms(mut canvas: ResMut<Canvas>, mut hands: ResMut<Hands>, shift: Res<Shift>)
         ],
         8,
     );
-    let closed = !matches!(sim.hand.holding, Holding::Nothing) || sim.hand.errand.is_some();
-    fingers(
-        canvas.of(Stuff::Skin),
-        palm,
-        reach,
-        closed,
-        is_pinching(&shift),
-    );
-    hands.pinch = pinch(palm, reach);
-    hands.left = palm;
-    hands.right = grip;
+    fingers(canvas.of(Stuff::Skin), palm, reach, closed, pinching);
 }
 
 /// Four fingers and a thumb around a handle.

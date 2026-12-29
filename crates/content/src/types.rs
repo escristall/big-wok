@@ -11,6 +11,7 @@ pub struct Content {
     pub ingredients: Vec<Ingredient>,
     pub dishes: Vec<Dish>,
     pub day: Day,
+    pub books: Vec<crate::Book>,
     pub phrases: BTreeMap<String, Phrase>,
     /// Ids in the order of the file, for the review document.
     pub order: Vec<String>,

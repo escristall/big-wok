@@ -71,6 +71,7 @@ const RUSH: Levels = Levels {
     drag: 0.0,
     breath: 0.0,
     murmur: 0.8,
+    tv: 0.0,
     dull: 0.0,
     away: 0.0,
     stove: 0.1,
@@ -94,7 +95,12 @@ fn every_sound_is_there_and_ends_quietly() {
         assert!(last.abs() < 0.02, "{name} ends with a click: {last}");
         let mean = samples.iter().sum::<f32>() / samples.len() as f32;
         assert!(mean.abs() < 0.02, "{name} is off centre by {mean}");
-        assert!(samples.len() < RATE as usize * 6, "{name} goes on for ever");
+        // The television is meant to go round and round.
+        let long = if name == "Television" { 30 } else { 6 };
+        assert!(
+            samples.len() < RATE as usize * long,
+            "{name} goes on for ever"
+        );
     }
 }
 
@@ -224,4 +230,22 @@ fn a_day_is_scored() {
     }
     assert_eq!(bells, came);
     assert!(came >= 10 && silences > 100);
+}
+
+/// The television is in the room, but nobody has to shout over it, and it stops when it is off.
+#[test]
+fn the_television_can_be_heard_and_turned_off() {
+    let on = hear(
+        Levels {
+            tv: 1.0,
+            ..Levels::default()
+        },
+        Vec::new(),
+        20.0,
+    );
+    assert!(peak(&on) < 0.3, "peak {}", peak(&on));
+    let level = loud(&on);
+    assert!((-45.0..-22.0).contains(&level), "{level} dB");
+    let off = hear(Levels::default(), Vec::new(), 2.0);
+    assert!(loud(&off) < -80.0);
 }

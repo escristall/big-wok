@@ -3,7 +3,7 @@
 mod review;
 mod sound;
 
-use std::{collections::BTreeSet, path::Path, process::ExitCode, sync::Arc, time::Instant};
+use std::{path::Path, process::ExitCode, sync::Arc, time::Instant};
 use wok_content::Content;
 use wok_perception::Perception;
 use wok_sim::{Event, Intent, Phase, Sim, TICK, bot::*};
@@ -117,7 +117,7 @@ fn run(args: &[String]) -> Result<(), String> {
             Ok(())
         }
         Some("characters") => {
-            let used: BTreeSet<char> = content.all_phrases().flat_map(|p| p.text.chars()).collect();
+            let used = content.characters();
             println!("{}", used.into_iter().collect::<String>());
             Ok(())
         }

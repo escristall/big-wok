@@ -51,10 +51,12 @@ pub enum Fx {
     Banknote,
     Tick,
     Tock,
+    /// Rain, and a slow tune on two strings. It goes round and round.
+    Television,
 }
 
 impl Fx {
-    pub const ALL: [Self; 33] = [
+    pub const ALL: [Self; 34] = [
         Self::Catch,
         Self::BurnerOut,
         Self::Flare,
@@ -88,6 +90,7 @@ impl Fx {
         Self::Banknote,
         Self::Tick,
         Self::Tock,
+        Self::Television,
     ];
 
     /// How loud its loudest moment is.
@@ -102,6 +105,7 @@ impl Fx {
             Self::Pour | Self::Salt | Self::Swish | Self::Rustle | Self::Exhale => 0.22,
             Self::Tap => 0.2,
             Self::Tick | Self::Tock => 0.1,
+            Self::Television => 0.12,
         }
     }
 
@@ -275,6 +279,7 @@ impl Fx {
             }
             Self::Tick => p.ring(0.0, &[(2600.0, 1.0, 0.006), (1240.0, 0.5, 0.01)]),
             Self::Tock => p.ring(0.0, &[(2050.0, 1.0, 0.007), (980.0, 0.6, 0.012)]),
+            Self::Television => p.serial(),
         }
         p.finish(self.peak())
     }
@@ -342,6 +347,58 @@ impl Pot {
                 (TAU * hz * t).sin() * (-t / fall).exp() * much * (t * 2500.0).min(1.0)
             });
         }
+    }
+
+    /// The tune of a television serial, through a small speaker.
+    fn serial(&mut self) {
+        // Steps above the A below middle C, and beats.
+        const TUNE: [(i32, f32); 25] = [
+            (12, 1.5),
+            (15, 0.5),
+            (17, 2.0),
+            (19, 1.0),
+            (17, 0.5),
+            (15, 0.5),
+            (12, 2.0),
+            (10, 1.0),
+            (12, 1.0),
+            (15, 1.0),
+            (10, 1.0),
+            (7, 3.0),
+            (0, 0.0),
+            (7, 1.0),
+            (10, 1.0),
+            (12, 1.5),
+            (15, 0.5),
+            (19, 1.5),
+            (22, 0.5),
+            (19, 1.0),
+            (17, 1.0),
+            (15, 1.0),
+            (10, 1.0),
+            (12, 3.5),
+            (0, 0.0),
+        ];
+        const BEAT: f32 = 0.62;
+        let mut at = 0.4;
+        for (step, beats) in TUNE {
+            let hz = 220.0 * 2f32.powf(step as f32 / 12.0);
+            let seconds = beats * BEAT;
+            let (mut body, mut phase) = (Band::default(), 0.0f32);
+            self.stir(at, seconds, |t, noise| {
+                // A bow takes a moment to bite, and the finger is never quite still.
+                let shake = 1.0 + 0.007 * (TAU * 5.4 * t).sin() * (t * 2.0).min(1.0);
+                phase = (phase + hz * shake / RATE as f32).fract();
+                let bow = phase * 2.0 - 1.0 + 0.12 * noise.next();
+                let loud = (t * 9.0).min(1.0) * ((seconds - t) * 14.0).clamp(0.0, 1.0);
+                body.next(bow, 1150.0, 0.9).band * loud
+            });
+            at += seconds;
+        }
+        let mut rain = Band::default();
+        self.stir(0.0, at + 0.8, |t, noise| {
+            rain.next(noise.next(), 2300.0, 0.5).band * 0.1 * (t * 4.0).min(1.0)
+        });
     }
 
     fn crackle(&mut self, at: f32, seconds: f32, rate: f32, hz: f32, much: f32) {

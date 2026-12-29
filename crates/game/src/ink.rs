@@ -90,6 +90,19 @@ impl Paper {
         }
     }
 
+    /// Another picture on top, `times` as large.
+    pub fn paste(&mut self, other: &Self, x: i32, y: i32, times: i32) {
+        for j in 0..other.h as i32 {
+            for i in 0..other.w as i32 {
+                let k = ((j * other.w as i32 + i) * 4) as usize;
+                let c = [other.rgba[k], other.rgba[k + 1], other.rgba[k + 2]];
+                if other.rgba[k + 3] > 0 {
+                    self.rect(x + i * times, y + j * times, times, times, c);
+                }
+            }
+        }
+    }
+
     /// A stroke of a pen of the given width.
     pub fn line(&mut self, from: Vec2, to: Vec2, width: f32, color: Rgb) {
         let r = width * 0.5;
@@ -144,6 +157,40 @@ impl Paper {
         self.write(font, text, (self.w as f32 - width) * 0.5, y, size, color);
     }
 
+    /// How far a line of type runs. `em` is the height of a character, not of the line.
+    pub fn width(font: &FontRef, text: &str, em: f32) -> f32 {
+        let scaled = font.as_scaled(PxScale::from(line(font, em)));
+        text.chars()
+            .map(|c| scaled.h_advance(scaled.glyph_id(c)))
+            .sum()
+    }
+
+    /// Type as a printer sets it, each character as wide as it is, with the middle of the line at
+    /// `y`. For books, which are the only place for letters. Returns where it ends.
+    pub fn set(&mut self, font: &FontRef, text: &str, x: f32, y: f32, em: f32, color: Rgb) -> f32 {
+        let size = line(font, em);
+        let scaled = font.as_scaled(PxScale::from(size));
+        let mut x = x;
+        for c in text.chars() {
+            let wide = scaled.h_advance(scaled.glyph_id(c));
+            self.glyph(
+                font,
+                c,
+                x - (size - wide) * 0.5,
+                y - size * 0.5,
+                size,
+                color,
+            );
+            x += wide;
+        }
+        x
+    }
+
+    pub fn set_centered(&mut self, font: &FontRef, text: &str, y: f32, em: f32, color: Rgb) {
+        let x = (self.w as f32 - Self::width(font, text, em)) * 0.5;
+        self.set(font, text, x, y, em, color);
+    }
+
     /// Uneven dirt. Always the same for the same salt.
     pub fn grime(&mut self, salt: u32, color: Rgb, strength: f32) {
         for y in 0..self.h as i32 {
@@ -157,6 +204,11 @@ impl Paper {
             }
         }
     }
+}
+
+/// How high a line is whose characters are `em` high.
+fn line(font: &FontRef, em: f32) -> f32 {
+    em * font.height_unscaled() / font.units_per_em().unwrap_or(1000.0)
 }
 
 pub fn hash(x: u32, y: u32, salt: u32) -> f32 {

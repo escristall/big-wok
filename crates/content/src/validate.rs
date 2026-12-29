@@ -93,6 +93,7 @@ impl Content {
         if self.day.tables < 1 || self.day.seconds < 60.0 {
             out.push("day.ron: too few tables or too little time".into());
         }
+        out.extend(self.problems_with_books());
         out
     }
 }
