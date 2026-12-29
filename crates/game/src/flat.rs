@@ -101,7 +101,7 @@ fn furniture() -> Vec<(Vec3, Vec3)> {
         b([-0.55, 0.37, -1.08], [0.55, 0.41, -0.5]),
         b([-0.5, 0.0, -2.4], [0.7, 0.58, -1.95]),
         b([-0.2, 0.6, -2.35], [0.34, 1.12, -1.96]),
-        b([0.44, 0.0, -0.4], [0.72, 0.6, 0.4]),
+        b([0.42, 0.0, -0.47], [0.74, 0.59, 0.5]),
         b([-0.95, 0.0, -0.3], [0.7, 0.4, 0.5]),
     ]
 }
@@ -203,7 +203,7 @@ fn build(
     c.paint(couch);
     slab(&mut c, [-0.95, 0.0, -0.28], [0.72, 0.4, 0.5]);
     slab(&mut c, [-0.95, 0.4, 0.28], [0.72, 0.95, 0.55]);
-    slab(&mut c, [0.4, 0.0, -0.66], [0.76, 0.6, 0.5]);
+    slab(&mut c, [0.4, 0.0, -0.49], [0.76, 0.6, 0.5]);
     slab(&mut c, [-1.12, 0.0, -0.36], [-0.92, 0.58, 0.5]);
     // The front of the set, its knobs, its feet and its rabbit's ears.
     c.paint(rgb(40, 38, 38));
@@ -354,7 +354,7 @@ fn build(
         let mut c = Clay::new();
         c.paint(rgb(222, 214, 190)).block(
             Vec3::new(0.0, 0.0, -thick * 0.5),
-            Vec3::new(w * 0.97, h * 0.97, thick * 0.8),
+            Vec3::new(w * 0.94, h * 0.94, thick * 0.8),
             4.0,
         );
         c.paint(rgb(edge[0], edge[1], edge[2])).block(
@@ -372,7 +372,7 @@ fn build(
         let picture = b.images.add(books::cover(&pens, &content, book).image());
         let m = b.materials.add(Psx::new(picture).glowing(0.1).steady());
         let mut c = Clay::new();
-        c.picture(Vec3::Z * 0.001, w, h);
+        c.picture(Vec3::Z * 0.004, w, h);
         let mesh = b.meshes.add(c.mesh());
         b.commands
             .spawn((Lying(i), Mesh3d(mesh), MeshMaterial3d(m), place));
