@@ -3,9 +3,12 @@
 //! `wok-sim`.
 
 mod body;
+mod books;
 mod canvas;
 mod capture;
 mod clay;
+mod evening;
+mod flat;
 mod ink;
 mod input;
 mod layout;
@@ -58,6 +61,7 @@ fn main() -> AppExit {
             body::plugin,
             people::plugin,
             tickets::plugin,
+            (flat::plugin, evening::plugin),
         ))
         .run()
 }

@@ -19,7 +19,8 @@ usage: game [options]
   --at MOMENT         begin at a moment. Implies --cook good unless told otherwise:
                         walk_in, lighting, work, ticket, taken, scoop, toss, pour, plated, passed,
                         cigarette, light_up, rush, flare, lighter, spiked, closing, till, payment,
-                        t:SECONDS (of the working day)
+                        t:SECONDS (of the working day). Or the night before, which is where
+                        it begins without this: evening, read:BOOK:SPREAD, lights_out
   --after SECONDS     and then this much later
   --craving LEVEL     hold the craving at a level from 0 to 1
   --break NAME        scramble, backwards, wok_of_butts, brick_hatch, all_labels, she_smokes
@@ -126,11 +127,27 @@ impl Options {
         Ok(o)
     }
 
+    /// Whether it begins the night before. A cook who was asked for goes straight to work.
+    pub fn is_evening(&self) -> bool {
+        match &self.at {
+            None => self.replay.is_none() && matches!(self.cook.as_deref(), None | Some("keys")),
+            Some(at) => at == "evening" || at == "lights_out" || self.reading().is_some(),
+        }
+    }
+
+    /// `read:BOOK:SPREAD`
+    pub fn reading(&self) -> Option<(&str, usize)> {
+        let (book, spread) = self.at.as_deref()?.strip_prefix("read:")?.split_once(':')?;
+        Some((book, spread.parse().ok()?))
+    }
+
     /// How long the kitchen runs before the first picture.
     pub fn run_up(&self) -> f32 {
         // The very beginning has nothing before it.
         if self.at.is_none() {
             self.after
+        } else if self.is_evening() {
+            RUN_UP + self.after
         } else {
             RUN_UP
         }
@@ -143,6 +160,7 @@ impl Options {
             return Ok(Cook::Tape(tape.player()));
         }
         let name = match (&self.cook, &self.at) {
+            _ if self.is_evening() => "keys",
             (Some(name), _) => name.as_str(),
             (None, Some(_)) => "good",
             (None, None) => "keys",
@@ -170,7 +188,7 @@ impl Options {
             Ok(shift)
         };
         let mut shift = new()?;
-        if let Some(moment) = &self.at {
+        if let Some(moment) = self.at.as_ref().filter(|_| !self.is_evening()) {
             let mut ticks = 0u32;
             let mut state = 0.0;
             while !is_now(moment, &shift, &mut state)? {

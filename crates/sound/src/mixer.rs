@@ -35,6 +35,8 @@ pub struct Levels {
     pub breath: f32,
     /// People who are waiting for their food.
     pub murmur: f32,
+    /// The television, the night before.
+    pub tv: f32,
     pub dull: f32,
     /// How far everything is away.
     pub away: f32,
@@ -57,6 +59,7 @@ impl Levels {
         go(&mut self.drag, to.drag);
         go(&mut self.breath, to.breath);
         go(&mut self.murmur, to.murmur);
+        go(&mut self.tv, to.tv);
         go(&mut self.dull, to.dull);
         go(&mut self.away, to.away);
         go(&mut self.stove, to.stove);
@@ -123,6 +126,8 @@ pub struct Mixer {
     lungs: Band,
     people: [Band; 2],
     chatter: Low,
+    /// How far into the tune, in samples.
+    tune: usize,
     dulled: [[Low; 2]; 2],
     room: Room,
     /// How hard the limiter is holding on.
@@ -160,6 +165,7 @@ impl Mixer {
             lungs: Band::default(),
             people: Default::default(),
             chatter: Low::default(),
+            tune: 0,
             dulled: Default::default(),
             room: Room::new(),
             held: 1.0,
@@ -268,6 +274,17 @@ impl Mixer {
         (low + high) * talk * 0.05 * self.now.murmur
     }
 
+    /// Two metres away and turned down, over and over.
+    fn television(&mut self) -> f32 {
+        if self.now.tv < 0.001 {
+            self.tune = 0;
+            return 0.0;
+        }
+        let tune = self.bank.fx(Fx::Television);
+        self.tune = (self.tune + 1) % tune.len();
+        tune[self.tune] * self.now.tv
+    }
+
     /// The cigarette and the lungs, which nothing can muffle.
     fn own(&mut self) -> f32 {
         let now = self.now;
@@ -315,6 +332,8 @@ impl Mixer {
         let tube = self.tube();
         add(&mut sum, (tube, tube));
         add(&mut sum, pan(self.people(), self.now.hatch));
+        let tv = self.television();
+        add(&mut sum, (tv, tv));
 
         let mut own = (0.0, 0.0);
         let mut wet = 0.0;

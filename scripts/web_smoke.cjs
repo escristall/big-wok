@@ -76,6 +76,44 @@ async function main() {
     const words = await page.evaluate(() => document.title + document.body.innerText);
     if (/[A-Za-z]/.test(words)) throw new Error(`the page says "${words}"`);
     await page.click("#shutter");
+    // The night before: turn the head until it points at something, and click.
+    const lookFor = async (what, dx, dy) => {
+      const from = log.length;
+      for (let i = 0; i < 60; i++) {
+        if (log.slice(from).some((l) => l.includes(`looking at ${what}`))) return;
+        x += dx;
+        y += dy;
+        await page.mouse.move(x, y);
+        await page.waitForTimeout(400);
+      }
+      throw new Error(`never looked at ${what}. Last lines:\n${log.slice(-8).join("\n")}`);
+    };
+    const click = async () => {
+      await page.mouse.down();
+      await page.waitForTimeout(150);
+      await page.mouse.up();
+    };
+    let [x, y] = [640, 360];
+    await said("the evening before");
+    await page.mouse.move(x, y);
+    await page.waitForTimeout(2500);
+    await shot("evening");
+    await lookFor("Book(1)", 0, 12);
+    await click();
+    await said("opened 1");
+    await said("looking at On");
+    await page.waitForTimeout(1500);
+    await shot("book");
+    await click();
+    await said("page 1");
+    await page.waitForTimeout(1500);
+    await click();
+    await said("closed 1");
+    await page.waitForTimeout(1500);
+    await lookFor("Cord", -16, -13);
+    await click();
+    await said("the lamp goes out");
+    await said("the evening is over");
     await said("the burner is lit");
     await page.waitForTimeout(2500);
     await shot("work");

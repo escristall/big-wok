@@ -3,7 +3,7 @@
 
 #[cfg(any(debug_assertions, not(target_arch = "wasm32")))]
 use crate::options::Options;
-use crate::{capture::Tempo, input::Keys, sound::Ears};
+use crate::{capture::Tempo, evening::Evening, input::Keys, sound::Ears};
 use bevy::prelude::*;
 use std::sync::Arc;
 use wok_content::Content;
@@ -138,11 +138,16 @@ fn pass_time(
     tempo: Res<Tempo>,
     mut keys: ResMut<Keys>,
     mut ears: Option<ResMut<Ears>>,
+    evening: Res<Evening>,
 ) {
     let shift = &mut *shift;
     shift.fresh.clear();
     shift.delta = tempo.delta;
     shift.seconds += tempo.delta;
+    if evening.on {
+        // The day has not begun.
+        return;
+    }
     shift.owed += tempo.delta;
     while shift.owed >= TICK {
         shift.owed -= TICK;

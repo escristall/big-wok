@@ -118,6 +118,7 @@ impl Score {
             drag: sim.drag,
             breath: senses.breathing,
             murmur: (0.25 + 0.12 * waiting) * (1.0 - bricked) * if stopped { 0.3 } else { 1.0 },
+            tv: 0.0,
             dull: senses.dull,
             // The day that seems to begin again has the real one going on behind it.
             away: if mind.is(Break::WalkInAgain) {

@@ -1,6 +1,6 @@
 # Design
 
-One complete working day, from walking in to being paid. You are the cook. Two jobs: keep the
+One evening, and one complete working day, from walking in to being paid. You are the cook. Two jobs: keep the
 wok going, keep smoking. The right arm is enormous and belongs to the wok. The left does
 everything else.
 
@@ -11,7 +11,8 @@ the arm, the cigarette. It is never the people, their language or their food.
 
 1. **No interface.** No meters, prompts, hints, subtitles, score, menus or title screen. If the
    player needs to know something, it is in the kitchen: smoke, colour, sound, her face.
-2. **Everything in the world is in Chinese and none of it is translated.** It must be possible to
+2. **Everything in the world is in Chinese and none of it is translated**, except in the primer on
+   the coffee table. It must be possible to
    work out: the characters on a ticket are the characters on the sheet and on the containers.
 3. **One left hand, one thing at a time.**
 4. **Bad input has consequences, not refusals.** Reaching for cabbage with a cigarette in the
@@ -20,6 +21,23 @@ the arm, the cigarette. It is never the people, their language or their food.
 6. **Hard is fine, broken is not.** When something goes wrong it is the player's fault, visibly,
    and preferably funny.
 7. **She never explains the pay.**
+
+## The night before
+
+The game opens on a couch, the night before the first day. A television, a lamp, and three books on
+the table. Still no menus and no hints, but between them the books hold every control:
+
+- **The primer** teaches English to somebody who reads Chinese, which is the wrong way round for the
+  player and therefore exactly right. It is the one place in the game with English in it. It
+  teaches the words that the other two need, and little else. It never mentions a key.
+- **The cookbook** has the keys and the method, in Chinese. It never mentions smoking.
+- **The newspaper** has local news that means nothing, and an advertisement for cigarettes that
+  means a great deal. One issue for now.
+
+Everything they instruct is made only of words from the primer, so it can always be worked out. A
+click does the obvious thing with whatever the head points at, and the left hand is already
+reaching for it, so nothing has to say so. Pulling the cord of the lamp ends the evening. There is
+no way back to the couch: tomorrow is a working day, and so is every day after it.
 
 ## Two flames
 

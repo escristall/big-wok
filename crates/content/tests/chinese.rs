@@ -11,7 +11,7 @@ fn root() -> std::path::PathBuf {
 #[test]
 fn every_character_is_in_both_fonts_and_nothing_else_is() {
     let content = Content::bundled();
-    let used: BTreeSet<char> = content.all_phrases().flat_map(|p| p.text.chars()).collect();
+    let used: BTreeSet<char> = content.characters();
     for name in ["hand", "print"] {
         let bytes = fs::read(root().join(format!("assets/fonts/{name}.ttf"))).unwrap();
         let font = FontRef::try_from_slice(&bytes).unwrap();
@@ -23,7 +23,9 @@ fn every_character_is_in_both_fonts_and_nothing_else_is() {
         // A glyph can exist and still be blank.
         let blank: String = used
             .iter()
-            .filter(|c| !c.is_ascii() && font.outline(font.glyph_id(**c)).is_none())
+            .filter(|c| {
+                !c.is_ascii() && !c.is_whitespace() && font.outline(font.glyph_id(**c)).is_none()
+            })
             .collect();
         assert!(blank.is_empty(), "{name}.ttf draws nothing for {blank}");
         assert!(
@@ -105,6 +107,10 @@ fn problems_are_found() {
     assert!(break_it("day.ron", "[\"egg_rice\"]", "[\"soup\"]").contains("soup"));
     assert!(break_it("day.ron", "at: (4.0, 6.0)", "at: (4.0, 900.0)").contains("impossible"));
     assert!(break_it("strings.ron", "text: \"番茄\"", "text: \"tomato\"").contains("Chinese"));
+    assert!(break_it("books.ron", "Word(\"toss\", \"w_toss\"),", "").contains("cook_toss"));
+    assert!(
+        break_it("books.ron", "Rule(\"cook_step_1\")", "Word(\"a\", \"egg\")").contains("English")
+    );
     assert!(break_it("strings.ron", "id: \"oil\"", "id: \"salt\"").contains("same id"));
-    assert_eq!(FILES.len(), 4);
+    assert_eq!(FILES.len(), 5);
 }

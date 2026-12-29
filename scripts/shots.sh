@@ -14,6 +14,11 @@ export game
 # Alone, because it compiles the shaders that the others then find in the driver's cache.
 shot work --at work
 xargs -P 3 -I{} bash -c 'set -e; shot {}' <<'LIST'
+evening --at evening
+evening_lights_out --at lights_out --after -1.3
+evening_primer --at read:primer:0
+evening_cookbook --at read:cookbook:0
+evening_newspaper --at read:newspaper:1
 walk_in --at walk_in --frames 6 --every 1.2
 lighting --at lighting --after -1.2 --frames 6 --every 0.25
 ticket --at ticket

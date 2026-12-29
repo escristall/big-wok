@@ -27,6 +27,14 @@ Newest last. What was chosen, and why.
 13. **Escape quits the native game** and releases the mouse in the browser.
 14. **Tomorrow is the next seed.** Nothing carries over.
 15. **The Chinese name of the window is the title.** The page has no other text.
+16. **The night before is not in the sim.** It has no rules that could go wrong, only a head, a hand
+    and a page number. The day still begins at its first tick, so recordings and tests are as before.
+17. **A click, on the couch only.** The player has to open the first book without having read one.
+    At work the mouse still does nothing but turn the head.
+18. **The books are data**, `content/books.ron`. Loading fails if an instruction uses a word that the
+    primer does not teach, and a test holds every printed key against `input.rs`.
+19. **It is 1990.** Newspapers were soon not allowed to advertise cigarettes.
+20. **The television has no speech**, only rain and a tune.
 
 ## Dependencies
 

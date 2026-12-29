@@ -40,6 +40,7 @@ pub fn plugin(app: &mut App) {
         Update,
         (move_head, swing_door, lamps, lens)
             .in_set(Order::Show)
+            .run_if(not(crate::evening::is_on))
             .before(Painting::Clear),
     );
 }

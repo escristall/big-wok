@@ -515,6 +515,51 @@ pub fn clock() -> Paper {
     p
 }
 
+/// Other people's windows, across the street.
+pub fn night() -> Paper {
+    let mut p = Paper::new(96, 112, [20, 24, 44]);
+    p.rect(0, 40, 40, 72, [12, 13, 22]);
+    p.rect(46, 26, 50, 86, [15, 15, 26]);
+    for i in 0..10u32 {
+        for j in 0..9u32 {
+            let (x, y) = (4 + i as i32 * 9, 32 + j as i32 * 9);
+            let open = (x < 36 && y > 44) || x > 48;
+            if open && hash(i, j, 412) > 0.72 {
+                let warm = if hash(i, j, 413) > 0.4 {
+                    [226, 174, 88]
+                } else {
+                    [140, 176, 190]
+                };
+                p.rect(x, y, 4, 5, warm);
+            }
+        }
+    }
+    // The frame, and the bars.
+    let frame = [92, 80, 62];
+    for (x, y, w, h) in [
+        (0, 0, 96, 5),
+        (0, 107, 96, 5),
+        (0, 0, 5, 112),
+        (91, 0, 5, 112),
+        (46, 0, 4, 112),
+    ] {
+        p.rect(x, y, w, h, frame);
+    }
+    p.grime(414, SOOT, 0.3);
+    p
+}
+
+/// One leaf for each day. Sundays are red.
+pub fn calendar(pens: &Pens, month: &str, date: &str, day: &str) -> Paper {
+    let mut p = paper(128, 176, [236, 230, 212], 421);
+    let red = [186, 40, 34];
+    p.rect(0, 0, 128, 14, [120, 30, 28]);
+    p.set_centered(&pens.print, month, 34.0, 26.0, red);
+    p.set_centered(&pens.print, date, 92.0, 78.0, red);
+    p.set_centered(&pens.print, day, 154.0, 26.0, red);
+    p
+}
+
 /// Her face, unrolled around the head: the middle of the picture is the front.
 /// Forty-odd, tired, and nobody's fool.
 pub fn face(mood: Mood) -> Paper {

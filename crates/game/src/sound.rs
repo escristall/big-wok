@@ -11,7 +11,7 @@ use std::{
 };
 use wok_perception::Perception;
 use wok_sim::{Event, Sim};
-use wok_sound::{Bank, Desk, Mixer, RATE, Score};
+use wok_sound::{Bank, Cue, Desk, Fx, Levels, Mixer, RATE, Score};
 
 /// What the mixer is told. Not there when nobody is listening.
 #[derive(Resource, Default)]
@@ -29,6 +29,24 @@ impl Ears {
             }
             self.score.step(&mut desk, sim, mind, events);
         }
+    }
+
+    /// The night before, when nothing is cooking.
+    pub fn evening(&mut self, tv: f32, sounds: &[(Fx, f32)]) {
+        let Ok(mut desk) = self.desk.lock() else {
+            return;
+        };
+        desk.levels = Levels {
+            tv,
+            ..Levels::default()
+        };
+        desk.cues.extend(sounds.iter().map(|&(fx, gain)| Cue::Fx {
+            fx,
+            gain,
+            speed: 1.0,
+            pan: -0.2,
+            own: false,
+        }));
     }
 }
 

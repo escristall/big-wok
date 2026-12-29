@@ -50,7 +50,7 @@ pub fn plugin(app: &mut App) {
         .add_systems(Update, (tell_time, misread, wall_up).in_set(Order::Show));
 }
 
-fn paint_palette(
+pub fn paint_palette(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
     mut materials: ResMut<Assets<Psx>>,
@@ -91,22 +91,24 @@ fn furniture() -> Vec<(Vec3, Vec3)> {
     ]
 }
 
-struct Builder<'w, 's, 'a> {
-    commands: Commands<'w, 's>,
-    meshes: &'a mut Assets<Mesh>,
-    materials: &'a mut Assets<Psx>,
-    images: &'a mut Assets<Image>,
-    blocks: Vec<(Vec3, Vec3)>,
+pub struct Builder<'w, 's, 'a> {
+    pub commands: Commands<'w, 's>,
+    pub meshes: &'a mut Assets<Mesh>,
+    pub materials: &'a mut Assets<Psx>,
+    pub images: &'a mut Assets<Image>,
+    /// What stands in the light, and where the light comes from.
+    pub blocks: Vec<(Vec3, Vec3)>,
+    pub lamps: Vec<Vec3>,
 }
 
 impl Builder<'_, '_, '_> {
-    fn material(&mut self, paper: Paper) -> Handle<Psx> {
+    pub fn material(&mut self, paper: Paper) -> Handle<Psx> {
         self.materials.add(Psx::new(self.images.add(paper.image())))
     }
 
     /// Something fixed: shaded once, for good.
-    fn fix(&mut self, mut clay: Clay, material: &Handle<Psx>) -> Entity {
-        clay.shade(&TUBE, &self.blocks);
+    pub fn fix(&mut self, mut clay: Clay, material: &Handle<Psx>) -> Entity {
+        clay.shade(&self.lamps, &self.blocks);
         self.commands
             .spawn((
                 Mesh3d(self.meshes.add(clay.mesh())),
@@ -116,7 +118,7 @@ impl Builder<'_, '_, '_> {
     }
 
     /// A sheet with writing on it, facing +z before it is placed.
-    fn hang(&mut self, paper: Paper, width: f32, place: Transform) -> (Entity, Handle<Psx>) {
+    pub fn hang(&mut self, paper: Paper, width: f32, place: Transform) -> (Entity, Handle<Psx>) {
         let height = width * paper.h as f32 / paper.w as f32;
         let picture = self.images.add(paper.image());
         // Slides less than other things, so that it can be read.
@@ -131,7 +133,7 @@ impl Builder<'_, '_, '_> {
 }
 
 /// A wall as a sheet, with its texture running on in metres.
-fn wall(clay: &mut Clay, corner: Vec3, u: Vec3, v: Vec3, per_metre: f32) {
+pub fn wall(clay: &mut Clay, corner: Vec3, u: Vec3, v: Vec3, per_metre: f32) {
     let (lu, lv) = (u.length(), v.length());
     let cells = ((lu / 0.16).ceil() as u32, (lv / 0.16).ceil() as u32);
     // From the floor and the corner of the room, so that neighbours meet.
@@ -159,6 +161,7 @@ fn build(
         materials: &mut materials,
         images: &mut images,
         blocks: furniture(),
+        lamps: TUBE.to_vec(),
     };
     let tiles = b.material(paint::tiles());
     let floor = b.material(paint::floor());

@@ -1,18 +1,26 @@
 //! What the kitchen is made of: data types, loading and checking. No rules, and no Bevy.
 
+mod books;
 mod types;
 mod validate;
 
+pub use books::*;
 pub use types::*;
 
 use serde::de::DeserializeOwned;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The files in `content/`, as they were when this was built.
 const BUNDLED: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/content.rs"));
 
 /// The names of the files that make up the content.
-pub const FILES: [&str; 4] = ["ingredients.ron", "dishes.ron", "day.ron", "strings.ron"];
+pub const FILES: [&str; 5] = [
+    "ingredients.ron",
+    "dishes.ron",
+    "day.ron",
+    "strings.ron",
+    "books.ron",
+];
 
 impl Content {
     pub fn bundled() -> Self {
@@ -42,12 +50,13 @@ impl Content {
                 .with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME);
             options.from_str(&text).map_err(|e| format!("{name}: {e}"))
         }
-        let [ingredients, dishes, day, strings] = FILES;
+        let [ingredients, dishes, day, strings, books] = FILES;
         let list: Vec<Phrase> = parse(&read, strings)?;
         let content = Self {
             ingredients: parse(&read, ingredients)?,
             dishes: parse(&read, dishes)?,
             day: parse(&read, day)?,
+            books: parse(&read, books)?,
             order: list.iter().map(|p| p.id.clone()).collect(),
             phrases: list
                 .iter()
@@ -85,6 +94,12 @@ impl Content {
             .iter()
             .position(|i| i.id == id)
             .expect("checked on load")
+    }
+
+    /// Every character that is ever drawn.
+    pub fn characters(&self) -> BTreeSet<char> {
+        let chinese = self.all_phrases().map(|p| p.text.as_str());
+        chinese.chain(self.latin()).flat_map(str::chars).collect()
     }
 
     /// Every string in the order of the file.
